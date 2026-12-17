@@ -49,7 +49,7 @@ export default function Permissoes() {
   return (
     <>
       <h2>Permissões</h2>
-      <p className="sutil pequeno">Cada pessoa tem um perfil em cada sistema e pode ter exceções: ganhar ou perder uma permissão só para ela. As permissões são conferidas no banco, não só nas telas. Orçaí e Bora Instal aparecem aqui quando entrarem no site.</p>
+      <p className="sutil pequeno">Cada pessoa tem um perfil em cada sistema e pode ter exceções: ganhar ou perder uma permissão só para ela. As permissões são conferidas no banco, não só nas telas. O Bora Instal aparece aqui quando entrar no site.</p>
       <div className="linha">
         <label>Sistema
           <select value={id} onChange={e => setSistema(e.target.value)}>{d.sistemas.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>

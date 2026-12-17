@@ -37,6 +37,7 @@ export default function App() {
 // Cada sistema é uma pasta, baixada só quando a pessoa abre. O endereço é o id dele em central.sistemas.
 const SISTEMAS = {
   atarefando: lazy(() => import('./atarefando')),
+  orcai: lazy(() => import('./orcai')),
 }
 
 const TELAS = [

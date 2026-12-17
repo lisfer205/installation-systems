@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { supabase, central, msgErro } from '../lib/supabase'
+import { useSistema } from '../../comum/sistema'
+import { brl0, mesAno, num } from '../lib/util'
+import { BotaoIcone, Chave, Janela } from '../../comum/ui'
+
+export default function Obras() {
+  const { pode } = useSistema()
+  const [obras, setObras] = useState(null)
+  const [erro, setErro] = useState('')
+  const [janela, setJanela] = useState(null)      // 'nova' | obra em edição
+  const [arquivadas, setArquivadas] = useState(false)
+
+  const carregar = useCallback(async () => {
+    const { data, error } = await supabase.from('revisoes_calc').select('*').order('obra').order('numero')
+    if (error) { setObras([]); return setErro(msgErro(error)) }
+    // uma revisão por obra: a mais nova
+    setObras([...new Map(data.map(r => [r.obra_id, r])).values()])
+  }, [])
+  useEffect(() => { carregar() }, [carregar])
+
+  if (!obras) return <p>Carregando…</p>
+  const visiveis = obras.filter(o => o.ativa || arquivadas)
+  return (
+    <>
+      <div className="titulo-linha">
+        <h2>Obras</h2>
+        {obras.some(o => !o.ativa) && <Chave ligado={arquivadas} aoMudar={setArquivadas} rotulo="Mostrar arquivadas" />}
+        {pode('cad_obras') && <button className="com-icone" onClick={() => setJanela('nova')}><Plus size={18} /> Incluir obra</button>}
+      </div>
+      {erro && <p className="erro">{erro}</p>}
+      {!visiveis.length && !erro && (
+        <div className="cartao vazio">
+          <p>{pode('cad_obras') ? 'Nenhuma obra ainda. Clique em "Incluir obra" para começar.' : 'Nenhuma obra ligada a você. Fale com o gestor.'}</p>
+        </div>
+      )}
+      <div className="grade-obras">
+        {visiveis.map(o => (
+          <div key={o.id} className={`cartao obra ${o.ativa ? '' : 'inativa'}`}>
+            <Link to={`/orcai/obras/${o.obra_id}/levantamento`}>
+              <b>{o.obra}</b>
+              <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
+              <span className="valor-grande">{brl0(o.total)}</span>
+              <span className="sutil pequeno">
+                {o.area_construida > 0 && <>R$ {num(o.total / o.area_construida, 0)}/m² · </>}
+                {o.aptos > 0 && <>{brl0(o.total / o.aptos)}/apto · </>}
+                {num(o.itens, 0)} itens{o.tarefas > 0 && `, ${num(o.tarefas, 0)} tarefas`}
+              </span>
+              {o.pendencias > 0 && <span className="pendente"><TriangleAlert size={14} /> {num(o.pendencias, 0)} pendências</span>}
+            </Link>
+            {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Arquivar ou excluir o orçamento" aoClicar={() => setJanela(o)} />}
+          </div>
+        ))}
+      </div>
+      {janela === 'nova' && <IncluirObra jaTem={obras.map(o => o.obra_id)} aoFechar={() => setJanela(null)} />}
+      {janela && janela !== 'nova' && <EditarObra obra={janela} aoFechar={() => setJanela(null)} aoSalvar={() => { setJanela(null); carregar() }} />}
+    </>
+  )
+}
+
+// A obra vem da lista comum do site principal; aqui nasce o orçamento dela (R00)
+function IncluirObra({ jaTem, aoFechar }) {
+  const ir = useNavigate()
+  const [meses, setMeses] = useState([])
+  const [lista, setLista] = useState(null)
+  const [f, setF] = useState({ obra: '', mes: '' })
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => {
+    supabase.from('incc').select('mes,indice').order('mes', { ascending: false }).then(({ data }) => {
+      setMeses(data ?? []); setF(x => ({ ...x, mes: x.mes || data?.[0]?.mes || '' }))
+    })
+    central.from('obras').select('id,nome').eq('ativa', true).order('nome').then(({ data }) => setLista(data ?? []))
+  }, [])
+  async function criar(e) {
+    e.preventDefault(); setErro(''); setSalvando(true)
+    const { data, error } = await supabase.rpc('criar_obra', { p_obra: +f.obra, p_mes_incc: f.mes })
+    setSalvando(false)
+    if (error) return setErro(msgErro(error))
+    ir(`/orcai/obras/${data}/dados`)
+  }
+  const faltam = (lista ?? []).filter(o => !jaTem.includes(o.id))
+  return (
+    <Janela titulo="Incluir obra no Orçaí" aoFechar={aoFechar}>
+      <form onSubmit={criar}>
+        <label>Obra
+          <select value={f.obra} onChange={e => setF({ ...f, obra: e.target.value })} required autoFocus>
+            <option value="">{!lista ? 'Carregando…' : faltam.length ? 'Escolha a obra…' : 'Todas as obras já estão aqui'}</option>
+            {faltam.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
+          </select>
+        </label>
+        <p className="sutil pequeno">Não está na lista? Um gestor cadastra em <Link to="/obras">Obras, no site principal</Link>.</p>
+        <label>INCC do orçamento
+          <select value={f.mes} onChange={e => setF({ ...f, mes: e.target.value })} required>
+            {meses.map(m => <option key={m.mes} value={m.mes}>{mesAno(m.mes)} ({num(m.indice, 3)})</option>)}
+          </select>
+        </label>
+        <p className="sutil pequeno">Todos os preços são trazidos para este mês. Ele fica travado até alguém mudar em Dados da obra.</p>
+        {erro && <p className="erro">{erro}</p>}
+        <button disabled={salvando || !f.obra}>{salvando ? 'Incluindo…' : 'Incluir obra'}</button>
+      </form>
+    </Janela>
+  )
+}
+
+function EditarObra({ obra, aoFechar, aoSalvar }) {
+  const [f, setF] = useState({ ativa: obra.ativa })
+  const [confirma, setConfirma] = useState(null)
+  const [erro, setErro] = useState('')
+  async function salvar(e) {
+    e.preventDefault()
+    const { error } = await supabase.from('obras_do_sistema').update({ ativa: f.ativa }).eq('id', obra.obra_id)
+    error ? setErro(msgErro(error)) : aoSalvar()
+  }
+  async function excluir() {
+    const { error } = await supabase.from('obras_do_sistema').delete().eq('id', obra.obra_id)
+    error ? setErro(msgErro(error)) : aoSalvar()
+  }
+  return (
+    <Janela titulo={obra.obra} aoFechar={aoFechar}>
+      <form onSubmit={salvar}>
+        <p className="pequeno sutil">Nome e cidade são os da lista comum. Um gestor edita em <Link to="/obras">Obras, no site principal</Link>.</p>
+        <Chave ligado={f.ativa} aoMudar={v => setF({ ...f, ativa: v })} rotulo="Orçamento ativo" rotuloDesligado="Arquivado" />
+        {erro && <p className="erro">{erro}</p>}
+        <div className="acoes separado">
+          <button>Salvar</button>
+          {confirma == null && <button type="button" className="perigo" onClick={() => setConfirma('')}>Excluir orçamento…</button>}
+        </div>
+      </form>
+      {confirma != null && (
+        <div className="painel">
+          <p>Apaga o orçamento desta obra, com <b>{num(obra.itens, 0)} itens</b> de levantamento e <b>{num(obra.tarefas, 0)} tarefas</b> de mão de obra. Não dá para desfazer. Para só esconder, desligue "Orçamento ativo". A obra continua na lista comum e nos outros sistemas.</p>
+          <label>Digite o nome da obra para confirmar<input value={confirma} onChange={e => setConfirma(e.target.value)} autoFocus /></label>
+          <button type="button" className="perigo-cheio" disabled={confirma.trim() !== obra.obra} onClick={excluir}>Excluir tudo</button>
+        </div>
+      )}
+    </Janela>
+  )
+}
