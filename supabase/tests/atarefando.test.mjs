@@ -1,14 +1,8 @@
-// Testa o esquema do Atarefando num Postgres em memória (PGlite), simulando o Supabase.
-import { PGlite } from '@electric-sql/pglite'
-import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
-import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+// Regras do Atarefando, na área própria dele (schema "atarefando"), com pessoas e obras da Central
+import { criarBanco } from './base.mjs'
 
-const db = new PGlite({ extensions: { btree_gist, pgcrypto } })
-// aplica todas as migrações da pasta, em ordem
-const pasta = process.argv[2]
-const migracoes = readdirSync(pasta).filter(f => f.endsWith('.sql')).sort()
+const db = await criarBanco(process.argv[2])
+await db.exec('set search_path = atarefando, extensions')
 
 const G = '00000000-0000-0000-0000-00000000000a'   // gestor
 const L1 = '00000000-0000-0000-0000-00000000000b'  // líder da obra A
@@ -48,38 +42,35 @@ async function esperaTx(nome, uid, stmts, { erro, check } = {}) {
   }
 }
 
-// --- Simula o que o Supabase já tem: schema auth, auth.uid(), papéis e permissões
-await db.exec(`
-  create role authenticated nologin; create role anon nologin;
-  create schema auth;
-  create table auth.users (id uuid primary key, email text unique, encrypted_password text, updated_at timestamptz);
-  create table auth.identities (user_id uuid references auth.users, provider text, identity_data jsonb default '{}', updated_at timestamptz);
-  create schema extensions; create extension pgcrypto schema extensions;
-  create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
-  grant usage on schema public to anon;
-`)
-for (const m of migracoes) await db.exec(readFileSync(join(pasta, m), 'utf8'))
-console.log('migrações aplicadas:', migracoes.join(', '))
+// --- Pessoas, exceções e obras de cada um: ficam na Central
+const pessoa = (id, nome, login, perfil, obras = [], gestor = false) => db.exec(`
+  insert into central.pessoas (id, nome, login, gestor, senha_provisoria) values ('${id}', '${nome}', '${login}', ${gestor}, false);
+  insert into central.acessos select '${id}', 'atarefando', id from central.perfis where sistema_id = 'atarefando' and nome = '${perfil}';
+  insert into central.acesso_obras select '${id}', 'atarefando', o from unnest(array[${obras}]::int[]) o;`)
+const excecao = (id, chave, efeito) => `insert into central.excecoes values ('${id}', 'atarefando', '${chave}', '${efeito}')`
+const semExcecao = id => db.exec(`delete from central.excecoes where pessoa_id = '${id}'`)
 
 // --- Dados de base (como superusuário)
 await db.exec(`
   insert into auth.users (id, email) values ('${G}', 'luis@atarefando.app'), ('${L1}', 'ana@atarefando.app'), ('${L2}', 'beto@atarefando.app');
-  insert into auth.identities (user_id, provider, identity_data) values ('${L1}', 'email', '{"email": "ana@atarefando.app"}');
-  insert into usuarios (id, nome, login, perfil_id) values
-    ('${G}', 'Luis', 'luis', 1), ('${L1}', 'Ana', 'ana', 2), ('${L2}', 'Beto', 'beto', 2);
-  insert into obras (nome, sigla) values ('Wish Gran Six', 'WGS'), ('Now Laguna', 'NLA');
-  insert into usuario_obra values ('${L1}', 1), ('${L2}', 2);
+  insert into central.obras (nome) values ('Obra A'), ('Obra B');
+  insert into obras_do_sistema (id) values (1), (2);
   insert into funcoes (nome, categoria, grupo_divisao) values ('Encanador', 'oficial', 'oficial'), ('Ajudante', 'ajudante', 'ajudante');
   insert into colaboradores (matricula, nome, funcao_id) values ('1', 'Davi', 1), ('2', 'Bruno', 2), ('3', 'Caio', 1);
   insert into salarios (colaborador_id, valor, vigente_desde) values (1, 5500, '2026-01-01'), (2, 3500, '2026-01-01'), (3, 5500, '2026-01-01');
 `)
 
+await pessoa(G, 'Luis', 'luis', 'Gestor', [], true)
+await pessoa(L1, 'Ana', 'ana', 'Líder', [1])
+await pessoa(L2, 'Beto', 'beto', 'Líder', [2])
+
 // --- Gestor: assistente de locais e tabela de preços
+const torre = (obra, nome, ini, fim, n, pesos = {}) => `select criar_torre('${JSON.stringify({ obra_id: obra, nome,
+  pavimentos: Array.from({ length: fim - ini + 1 }, (_, k) => ({ numero: ini + k, peso: pesos[ini + k] ?? 1,
+    aptos: Array.from({ length: n }, (_, a) => `${(ini + k) * 100 + a + 1}`) })) })}'::jsonb)`
 await espera('gestor gera torre (3º ao 5º pav, 6 aptos, 3º com peso 0,5)', G,
-  `select gerar_torre(1, 'Torre Única', 3, 5, 6, '', '{"3": 0.5}')`)
-await espera('líder NÃO gera torre', L1, `select gerar_torre(1, 'Torre X', 1, 2, 4)`, { erro: 'permissão|row-level' })
+  torre(1, 'Torre Única', 3, 5, 6, { 3: 0.5 }))
+await espera('líder NÃO gera torre', L1, torre(1, 'Torre X', 1, 2, 4), { erro: 'permissão|row-level' })
 await espera('locais criados: 1 torre + 3 pav + 18 aptos', G,
   `select tipo, count(*)::int n, sum(peso)::float peso from locais where obra_id = 1 group by tipo order by tipo`,
   { check: r => JSON.stringify(r) === JSON.stringify([{ tipo: 'torre', n: 1, peso: 1 }, { tipo: 'pavimento', n: 3, peso: 2.5 }, { tipo: 'apto', n: 18, peso: 18 }]) })
@@ -309,61 +300,37 @@ await espera('gestor substitui Ajudante por Encanador em tudo', G, `select subst
 await espera('…Bruno agora é Encanador e Ajudante sumiu', G,
   `select (select funcao_id from colaboradores where id = 2) f, (select count(*)::int from funcoes where id = 2) n`, { check: r => r[0].f === 1 && r[0].n === 0 })
 
-// Acesso dos usuários
-await espera('líder NÃO altera acesso de outro', L1, `select gestor_alterar_acesso('${L2}', 'x123', '999999')`, { erro: 'permissão' })
-await espera('gestor troca login e PIN do Ana', G, `select gestor_alterar_acesso('${L1}', 'Ana.S', '654321')`)
-await espera('…e-mail, identidade e senha atualizados', null,
-  `select u.email, i.identity_data->>'email' ie, u.encrypted_password = extensions.crypt('654321', u.encrypted_password) senha_ok, (select login from usuarios where id = '${L1}') login
-     from auth.users u join auth.identities i on i.user_id = u.id where u.id = '${L1}'`,
-  { check: r => r[0].email === 'ana.s@atarefando.app' && r[0].ie === 'ana.s@atarefando.app' && r[0].senha_ok && r[0].login === 'ana.s' })
-await espera('login repetido → barrado', G, `select gestor_alterar_acesso('${L2}', 'ana.s', null)`, { erro: 'Já existe' })
-await espera('PIN curto → barrado', G, `select gestor_alterar_acesso('${L2}', null, '123')`, { erro: '6 caracteres' })
-
 // Conta criada no Auth sem liberação do gestor não vê nada
 const X = '00000000-0000-0000-0000-00000000000d'
 await db.exec(`insert into auth.users (id) values ('${X}')`)
 await espera('conta não liberada NÃO vê colaboradores', X, `select * from colaboradores`, { check: r => r.length === 0 })
-await espera('conta não liberada NÃO vê usuários', X, `select * from usuarios`, { check: r => r.length === 0 })
 await espera('conta não liberada NÃO vê obras', X, `select * from obras`, { check: r => r.length === 0 })
 await espera('conta não liberada NÃO lança', X,
   `insert into lancamentos (tipo, obra_id, descricao, inicio) values ('adicional', 1, 'x', '2026-11-28 07:00-03')`, { erro: 'row-level|acesso' })
-await db.exec(`update usuarios set ativo = false where id = '${L1}'`)
+await db.exec(`update central.pessoas set ativo = false where id = '${L1}'`)
 await espera('líder bloqueado NÃO vê a obra', L1, `select * from obras`, { check: r => r.length === 0 })
 
 // =============================================================================
 // C2. Perfis e permissões
 // =============================================================================
 const APO = '00000000-0000-0000-0000-00000000000e'   // apontador (perfil restrito) na obra A
-const RH = '00000000-0000-0000-0000-00000000000f'   // cuida de usuários, mas não de permissões
-await db.exec(`update usuarios set ativo = true where id = '${L1}'`)
-await espera('gestor tem todas as permissões e cargo gestor', G, `select minhas_permissoes() p, meu_cargo() c`,
-  { check: r => r[0].p.includes('permissoes') && r[0].p.includes('cad_precos') && r[0].c === 'gestor' })
-await espera('líder tem as do perfil Líder e cargo líder', L1, `select minhas_permissoes() p, meu_cargo() c`,
-  { check: r => r[0].p.includes('lancar_tarefa') && !r[0].p.includes('permissoes') && r[0].c === 'lider' })
-await espera('líder NÃO cria perfil', L1, `insert into perfis (nome, permissoes) values ('X', '{}')`, { erro: 'row-level' })
-await espera('gestor cria perfil Apontador (só improdutivo)', G,
-  `insert into perfis (nome, permissoes) values ('Apontador', array['tela_lancar', 'lancar_improdutivo', 'lancar_retroativo', 'chave_que_nao_existe']) returning permissoes`,
-  { check: r => r[0].permissoes.length === 3 })
-await espera('perfil comum NÃO recebe "permissoes"', G,
-  `insert into perfis (nome, permissoes) values ('Quase gestor', array['permissoes'])`, { erro: 'so_gestor_gerencia' })
-await espera('NÃO cria um segundo perfil "tudo"', G, `insert into perfis (nome, tudo) values ('Outro', true)`, { erro: 'permission|row-level' })
+await db.exec(`update central.pessoas set ativo = true where id = '${L1}'`)
+const meu = `select central.meu_acesso('atarefando') -> 'permissoes' p, meu_cargo() c`
+await espera('gestor tem todas as permissões e cargo gestor', G, meu, { check: r => r[0].p.length === 21 && r[0].c === 'gestor' })
+await espera('líder tem as do perfil Líder e cargo líder', L1, meu, { check: r => r[0].p.includes('lancar_tarefa') && !r[0].p.includes('cad_precos') && r[0].c === 'lider' })
 await db.exec(`
-  insert into auth.users (id, email) values ('${APO}', 'apo@atarefando.app'), ('${RH}', 'rh@atarefando.app');
-  insert into perfis (nome, permissoes) values ('RH', array['usuarios']);
-  insert into usuarios (id, nome, login, perfil_id) values
-    ('${APO}', 'Apontador', 'apo', (select id from perfis where nome = 'Apontador')),
-    ('${RH}', 'Rita', 'rita', (select id from perfis where nome = 'RH'));
-  insert into usuario_obra values ('${APO}', 1);
-`)
+  insert into auth.users (id, email) values ('${APO}', 'apo@atarefando.app');
+  insert into central.perfis (sistema_id, nome, permissoes) values ('atarefando', 'Apontador', array['tela_lancar', 'lancar_improdutivo', 'lancar_retroativo']);`)
+await pessoa(APO, 'Apontador', 'apo', 'Apontador', [1])
 const imp = (u, dia) => L({ tipo: 'improdutivo', motivo_improdutivo: 'Chuva', inicio: `2026-12-0${dia} 07:00-03`, termino: `2026-12-0${dia} 08:00-03`, colaboradores: [{ id: 1 }] })
 await espera('apontador lança improdutivo', APO, imp(APO, 4))
 await espera('apontador NÃO lança tarefa', APO,
   tarefa([A303], 10, '2026-12-04 09:00-03', '2026-12-04 10:00-03', [2], ENF), { erro: 'não tem permissão para lançar tarefa' })
 await espera('exceção: gestor dá "lançar tarefa" ao apontador', G,
-  `insert into usuario_permissoes values ('${APO}', 'lancar_tarefa', 'dar')`)
+  excecao(APO, 'lancar_tarefa', 'dar'))
 await espera('…agora o apontador lança tarefa', APO, tarefa([await apto(401)], 100, '2026-12-04 09:00-03', '2026-12-04 10:00-03', [2], ENF))
 await espera('exceção: retirar "horário passado" do apontador', G,
-  `insert into usuario_permissoes values ('${APO}', 'lancar_retroativo', 'retirar')`)
+  excecao(APO, 'lancar_retroativo', 'retirar'))
 await espera('…sem ela, NÃO lança com horário passado', APO, imp(APO, 5), { erro: 'começando agora' })
 await espera('…mas começa agora', APO,
   L({ tipo: 'improdutivo', motivo_improdutivo: 'Chuva', inicio: new Date().toISOString(), colaboradores: [{ id: 2 }] }))
@@ -372,26 +339,14 @@ await espera('apontador sem "andamento de outros" NÃO cancela o da Ana', APO,
   `update lancamentos set status = 'cancelado', justificativa = 'x' where id = ${(await db.query(`select max(id) id from lancamentos where lancado_por = '${L1}' and status = 'concluido'`)).rows[0].id}`, { erro: 'Só quem lançou' })
 await espera('Ana (líder: andamento de outros) conclui o do apontador', L1,
   `select concluir_lancamento(${ABERTO_APO}, now())`)
-await espera('NÃO dá "permissoes" por exceção', G, `insert into usuario_permissoes values ('${L1}', 'permissoes', 'dar')`, { erro: 'nao_dar_gerenciar' })
-await espera('perfil em uso NÃO pode ser excluído', G, `delete from perfis where nome = 'Apontador'`, { erro: 'foreign key' })
-await espera('perfil Gestor NÃO pode ser excluído', G, `delete from perfis where tudo returning id`, { check: r => r.length === 0 })
-await espera('gestor renomeia perfil', G, `update perfis set nome = 'Apontador de obra' where nome = 'Apontador' returning nome`)
-await espera('RH NÃO muda o perfil de ninguém', RH, `update usuarios set perfil_id = 1 where id = '${L1}'`, { erro: 'perfil|gestor' })
-await espera('RH NÃO altera o gestor', RH, `update usuarios set nome = 'X' where id = '${G}'`, { erro: 'gestor' })
-await espera('RH NÃO troca o PIN do gestor', RH, `select gestor_alterar_acesso('${G}', null, '999999')`, { erro: 'gestor' })
-await espera('RH troca o PIN de um líder', RH, `select gestor_alterar_acesso('${L1}', null, '123456')`)
-await espera('RH NÃO cria alguém com mais permissões que ele', RH,
-  `insert into usuarios (id, nome, login, perfil_id) values ('${X}', 'Novo', 'novo', 2)`, { erro: 'mais permissões' })
-await espera('gestor NÃO tira o próprio acesso', G, `update usuarios set ativo = false where id = '${G}'`, { erro: 'próprio acesso' })
-await espera('gestor NÃO se rebaixa', G, `update usuarios set perfil_id = 2 where id = '${G}'`, { erro: 'próprio acesso' })
 await espera('líder NÃO lê histórico', L1, `select * from historico`, { check: r => r.length === 0 })
 
 // "Ver valores em R$": sem a permissão, a visão esconde o dinheiro
 await espera('líder vê valores', L1, `select valor_total from lancamentos_detalhe where id = 1`, { check: r => r[0].valor_total !== null })
-await db.exec(`insert into usuario_permissoes values ('${L1}', 'ver_valores', 'retirar')`)
+await db.exec(excecao(L1, 'ver_valores', 'retirar'))
 await espera('…retirada a permissão, NÃO vê valores', L1,
   `select valor_total, colaboradores->0->>'valor' v from lancamentos_detalhe where id = 1`, { check: r => r[0].valor_total === null && r[0].v === null })
-await db.exec(`delete from usuario_permissoes where usuario_id = '${L1}'`)
+await semExcecao(L1)
 
 // =============================================================================
 // C6. Cargo LG × função operacional
@@ -410,8 +365,11 @@ await espera('colaborador sem função operacional NÃO é lançado', L1,
 // =============================================================================
 await espera('líder NÃO cria torre pelo assistente', L1,
   `select criar_torre('{"obra_id": 1, "nome": "T2", "pavimentos": [{"numero": 1, "aptos": ["11"]}]}')`, { erro: 'permissão' })
-await espera('gestor cria obra nova', G, `insert into obras (nome, sigla) values ('Obra Teste', 'OT') returning id`)
-const OT = (await db.query(`select id from obras where sigla = 'OT'`)).rows[0].id
+const OT = (await db.query(`insert into central.obras (nome) values ('Obra Teste') returning id`)).rows[0].id
+await espera('obra da Central que não foi incluída NÃO aparece', G, `select * from obras where id = ${OT}`, { check: r => r.length === 0 })
+await espera('líder NÃO inclui obra', L1, `insert into obras_do_sistema (id) values (${OT})`, { erro: 'row-level' })
+await espera('gestor inclui a obra no Atarefando', G, `insert into obras_do_sistema (id) values (${OT}) returning id`)
+await espera('…e ela aparece com o nome da Central', G, `select nome, ativa from obras where id = ${OT}`, { check: r => r[0].nome === 'Obra Teste' && r[0].ativa })
 await espera('assistente: torre com andares diferentes (cobertura com 2 aptos, 1º pav peso 0,5)', G,
   `select criar_torre('${JSON.stringify({ obra_id: 0, nome: 'Torre B', pavimentos: [
     { numero: 1, peso: 0.5, aptos: ['101B', '102B'] }, { numero: 2, aptos: ['201B', '202B', '203B', '204B'] }, { numero: 3, nome: 'Cobertura', aptos: ['C1', 'C2'] }] }).replace('"obra_id":0', `"obra_id":${OT}`)}') id`)
@@ -427,10 +385,12 @@ await espera('excluir pavimento leva os aptos junto', G,
   `delete from locais where obra_id = ${OT} and nome = 'Cobertura' returning id`)
 await espera('…sobraram 6 aptos', G, `select count(*)::int n from locais where obra_id = ${OT} and tipo = 'apto'`, { check: r => r[0].n === 6 })
 await espera('local com lançamento NÃO é excluído', G, `delete from locais where id = ${P4}`, { erro: 'foreign key' })
-await espera('obra com lançamento NÃO é excluída', G, `delete from obras where id = 1`, { erro: 'foreign key' })
-await espera('líder NÃO edita a obra', L1, `update obras set nome = 'X' where id = 1 returning id`, { check: r => r.length === 0 })
-await espera('gestor edita nome, sigla e cidade', G, `update obras set nome = 'Obra Teste 2', cidade = 'Goiânia' where id = ${OT} returning id`)
-await espera('obra sem lançamento é excluída com torres e áreas', G, `delete from obras where id = ${OT} returning id`)
+await espera('obra com lançamento NÃO sai do Atarefando', G, `delete from obras_do_sistema where id = 1`, { erro: 'foreign key' })
+await espera('líder NÃO encerra a obra', L1, `update obras_do_sistema set ativa = false where id = 1 returning id`, { check: r => r.length === 0 })
+await espera('gestor encerra a obra só no Atarefando', G, `update obras_do_sistema set ativa = false where id = ${OT} returning id`)
+await espera('…na Central ela continua ativa', G, `select o.ativa aqui, c.ativa la from obras o join central.obras c using (id) where id = ${OT}`, { check: r => !r[0].aqui && r[0].la })
+await espera('obra em uso NÃO é excluída da Central', G, `delete from central.obras where id = ${OT}`, { erro: 'foreign key' })
+await espera('obra sem lançamento sai do Atarefando com torres e áreas', G, `delete from obras_do_sistema where id = ${OT} returning id`)
 await espera('…locais foram junto', G, `select count(*)::int n from locais where obra_id = ${OT}`, { check: r => r[0].n === 0 })
 
 // Alas: Torre AB com ala A e ala B por andar
@@ -443,25 +403,6 @@ await espera('…aptos com a ala certa (e texto simples sem ala)', G,
      where torre_id = (select id from locais where nome = 'Torre AB') and tipo = 'apto'`,
   { check: r => r[0].s === '201A:A,201B:B,202A:A,202B:B,301:-' })
 await espera('ala só em apto', G, `update locais set ala = 'A' where nome = 'Torre AB'`, { erro: 'ala_so_em_apto' })
-
-// =============================================================================
-// C9. Feedback
-// =============================================================================
-await espera('líder manda feedback (tenta já marcar como feito)', L1,
-  `insert into feedbacks (tipo, texto, tela, status) values ('problema', 'botão não funciona', '/obras', 'feito') returning status, usuario_id`,
-  { check: r => r[0].status === 'novo' && r[0].usuario_id === L1 })
-await espera('outro líder NÃO vê o feedback', L2, `select * from feedbacks`, { check: r => r.length === 0 })
-await espera('líder NÃO responde', L1, `update feedbacks set status = 'feito' returning id`, { check: r => r.length === 0 })
-await espera('gestor responde', G, `update feedbacks set status = 'feito', resposta = 'corrigido' returning respondido_por, texto`,
-  { check: r => r[0].respondido_por === G && r[0].texto === 'botão não funciona' })
-await espera('…quem mandou vê a resposta', L1, `select resposta from feedbacks`, { check: r => r[0].resposta === 'corrigido' })
-await db.exec(`insert into usuario_permissoes values ('${RH}', 'tela_feedbacks', 'dar')`)
-await espera('quem só responde NÃO edita o texto', RH, `update feedbacks set texto = 'mudei' returning texto`, { check: r => r[0].texto === 'botão não funciona' })
-await espera('quem só responde NÃO exclui', RH, `delete from feedbacks returning id`, { check: r => r.length === 0 })
-await espera('quem mandou NÃO exclui', L1, `delete from feedbacks returning id`, { check: r => r.length === 0 })
-await espera('gestor edita tipo e texto', G, `update feedbacks set texto = 'Botão Salvar não funciona', tipo = 'ideia' returning texto, tipo, usuario_id`,
-  { check: r => r[0].texto === 'Botão Salvar não funciona' && r[0].tipo === 'ideia' && r[0].usuario_id === L1 })
-await espera('gestor exclui', G, `delete from feedbacks returning id`, { check: r => r.length === 1 })
 
 // =============================================================================
 // Expediente, lote e edição na aprovação
@@ -528,15 +469,13 @@ const M1 = '00000000-0000-0000-0000-000000000010'   // membro da obra A (líder:
 const M3 = '00000000-0000-0000-0000-000000000011'   // membro de uma obra sem líder
 await db.exec(`
   insert into auth.users (id, email) values ('${M1}', 'mara@atarefando.app'), ('${M3}', 'nei@atarefando.app');
-  insert into usuarios (id, nome, login, perfil_id) values
-    ('${M1}', 'Mara', 'mara', (select id from perfis where nome = 'Membro')),
-    ('${M3}', 'Nei', 'nei', (select id from perfis where nome = 'Membro'));
-  insert into obras (nome, sigla) values ('Obra Sem Líder', 'OSL');
-  insert into usuario_obra values ('${M1}', 1), ('${M3}', (select id from obras where sigla = 'OSL'));
 `)
-const OSL = (await db.query(`select id from obras where sigla = 'OSL'`)).rows[0].id
+const OSL = (await db.query(`insert into central.obras (nome) values ('Obra Sem Líder') returning id`)).rows[0].id
+await db.exec(`insert into obras_do_sistema (id) values (${OSL})`)
+await pessoa(M1, 'Mara', 'mara', 'Membro', [1])
+await pessoa(M3, 'Nei', 'nei', 'Membro', [OSL])
 const A501 = await apto(501)
-await espera('perfil Membro tem cargo membro e não mexe em preços', M1, `select meu_cargo() c, minhas_permissoes() p`,
+await espera('perfil Membro tem cargo membro e não mexe em preços', M1, meu,
   { check: r => r[0].c === 'membro' && r[0].p.includes('lancar_tarefa') && !r[0].p.includes('cad_precos') })
 await espera('membro NÃO muda preço', M1, `update precos set valor = 1 returning id`, { check: r => r.length === 0 })
 
@@ -614,20 +553,20 @@ await espera('registro de alterações para quem vê o lançamento', M1,
      from alteracoes_lancamento(${MT})`,
   { check: r => r[0].n > 5 && r[0].itens && r[0].devolvido && r[0].caio })
 await espera('quem não vê o lançamento NÃO lê o registro', M3,`select * from alteracoes_lancamento(${MT})`, { erro: 'não encontrado' })
-await db.exec(`insert into usuario_permissoes values ('${M1}', 'ver_valores', 'retirar')`)
+await db.exec(excecao(M1, 'ver_valores', 'retirar'))
 await espera('…sem "ver valores", o registro esconde os R$', M1,
   `select bool_or(depois ? 'valor' or depois ? 'valor_total') tem from alteracoes_lancamento(${MT})`, { check: r => r[0].tem === false })
-await db.exec(`delete from usuario_permissoes where usuario_id = '${M1}'`)
+await semExcecao(M1)
 
 // líder × líder na mesma obra
-await db.exec(`insert into usuario_obra values ('${L2}', 1)`)
+await db.exec(`insert into central.acesso_obras values ('${L2}', 'atarefando', 1)`)
 const ANA = (await db.query(`select max(id) id from lancamentos where lancado_por = '${L1}' and status = 'concluido'`)).rows[0].id
 await espera('líder NÃO edita o lançamento de outro líder', L2,
   `update lancamentos set status = 'cancelado', justificativa = 'x' where id = ${ANA}`, { erro: 'não pode alterar' })
 await espera('líder NÃO aprova o de outro líder', L2, `select aprovar_lancamentos(array[${ANA}]::bigint[])`, { erro: 'aguarda o gestor' })
 await espera('líder edita o próprio enquanto o gestor não aprova', L1, `select pode_editar from lancamentos_detalhe where id = ${ANA}`,
   { check: r => r[0].pode_editar === true })
-await db.exec(`delete from usuario_obra where usuario_id = '${L2}' and obra_id = 1`)
+await db.exec(`delete from central.acesso_obras where pessoa_id = '${L2}' and obra_id = 1`)
 
 // sugestão de ajuste na base
 await espera('membro sugere ajuste na base da obra', M1, `select sugerir_ajuste(1, 'Tarefas e preços', 'Falta a tarefa de passagem de cabo no shaft') id`)
@@ -646,10 +585,12 @@ await espera('sugestões NÃO são gravadas direto pela API', M1, `insert into s
 await espera('lançamento do gestor vai para a fila do gestor', G,
   L({ tipo: 'improdutivo', motivo_improdutivo: 'Chuva', inicio: '2026-12-10 07:00-03', termino: '2026-12-10 08:00-03', colaboradores: [{ id: 2 }] }))
 await espera('…etapa gestor', G, `select etapa from lancamentos where id = (select max(id) from lancamentos)`, { check: r => r[0].etapa === 'gestor' })
-await db.exec(`insert into perfis (nome, cargo, permissoes) values ('Chefe RH', 'lider', array['usuarios'])`)
-await espera('quem cadastra usuários NÃO cria alguém com cargo acima do seu', RH,
-  `insert into usuarios (id, nome, login, perfil_id) values ('${X}', 'Novo', 'novo', (select id from perfis where nome = 'Chefe RH'))`, { erro: 'cargo acima' })
-await espera('perfil Gestor NÃO perde o cargo gestor', G, `update perfis set cargo = 'lider' where tudo`, { erro: 'perfil_gestor_tem_cargo' })
 
-console.log(`\n${ok} ok, ${falhas} falha(s)`)
+// --- A área nova sozinha: nada depende da antiga (public), que sai na última etapa
+await espera('nenhuma função ou visão usa a área antiga', null, `select p.proname n from pg_proc p where p.pronamespace = 'atarefando'::regnamespace and p.prosrc ~ 'public\\.'
+  union all select viewname from pg_views where schemaname = 'atarefando' and definition ~ 'public\\.'`, { check: r => r.length === 0 })
+await espera('toda tabela tem trava de linha', null, `select relname from pg_class where relnamespace = 'atarefando'::regnamespace and relkind = 'r' and not relrowsecurity`, { check: r => r.length === 0 })
+await espera('visitante sem login não tem nada', null, `select 1 where has_schema_privilege('anon', 'atarefando', 'usage')`, { check: r => r.length === 0 })
+
+console.log(`\nAtarefando: ${ok} ok, ${falhas} falha(s)`)
 process.exit(falhas ? 1 : 0)

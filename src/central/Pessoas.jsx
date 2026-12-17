@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { supabase, clienteSemSessao, emailDoLogin, msgErro, senhaFraca } from '../comum/supabase'
 import { useAuth } from '../comum/auth'
-import { BotaoIcone, Chave, Janela } from '../comum/ui'
+import { BotaoIcone, Chave, Janela, SelecaoMultipla } from '../comum/ui'
 
 export default function Pessoas() {
   const { pessoa: eu, recarregar: recarregarEu } = useAuth()
-  const [d, setD] = useState(null)               // { pessoas, sistemas, perfis, acessos }
+  const [d, setD] = useState(null)               // { pessoas, sistemas, perfis, acessos, obras, ligadas, porObra }
   const [janela, setJanela] = useState(null)     // 'nova' | pessoa
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
@@ -17,11 +17,15 @@ export default function Pessoas() {
       supabase.from('sistemas').select('*').eq('ativo', true).order('ordem'),
       supabase.from('perfis').select('*').order('ordem'),
       supabase.from('acessos').select('*'),
+      supabase.from('obras').select('id,nome').eq('ativa', true).order('nome'),
+      supabase.from('acesso_obras').select('*'),
+      supabase.from('permissoes').select('sistema_id').eq('chave', 'todas_obras'),
     ])
     const falha = r.find(x => x.error)
     if (falha) return setErro(msgErro(falha.error))
-    const [pessoas, sistemas, perfis, acessos] = r.map(x => x.data)
-    setD({ pessoas, sistemas, perfis, acessos })
+    const [pessoas, sistemas, perfis, acessos, obras, ligadas, porObra] = r.map(x => x.data)
+    // porObra: sistemas em que a pessoa pode ver só algumas obras
+    setD({ pessoas, sistemas, perfis, acessos, obras, ligadas, porObra: porObra.map(x => x.sistema_id) })
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
@@ -75,16 +79,22 @@ export default function Pessoas() {
         </div>
       )}
       {janela && <JanelaPessoa p={janela === 'nova' ? null : janela} d={d} souEu={janela.id === eu.id}
-        atuais={janela === 'nova' ? [] : acessosDe(janela)} aoFechar={() => setJanela(null)} aoSalvar={salvou} />}
+        atuais={janela === 'nova' ? [] : acessosDe(janela)} ligadas={d.ligadas.filter(x => x.pessoa_id === janela.id)} aoFechar={() => setJanela(null)} aoSalvar={salvou} />}
     </>
   )
 }
 
-function JanelaPessoa({ p, d, souEu, atuais, aoFechar, aoSalvar }) {
+function JanelaPessoa({ p, d, souEu, atuais, ligadas, aoFechar, aoSalvar }) {
   const [f, setF] = useState({ nome: p?.nome ?? '', login: p?.login ?? '', senha: '', gestor: p?.gestor ?? false })
   const [perfis, setPerfis] = useState(Object.fromEntries(d.sistemas.map(s => [s.id, atuais.find(a => a.sistema_id === s.id)?.perfil_id ?? ''])))
+  const [obras, setObras] = useState(Object.fromEntries(d.porObra.map(id => [id, ligadas.filter(x => x.sistema_id === id).map(x => x.obra_id)])))
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+  // perfil que não vê todas as obras: escolhe quais
+  const escolheObras = id => {
+    const perfil = d.porObra.includes(id) && d.perfis.find(x => x.id === +perfis[id])
+    return perfil && !perfil.tudo && !perfil.permissoes.includes('todas_obras')
+  }
   const mudar = campo => e => setF({ ...f, [campo]: e.target.value })
 
   async function salvar() {
@@ -97,7 +107,7 @@ function JanelaPessoa({ p, d, souEu, atuais, aoFechar, aoSalvar }) {
       // cria a conta de acesso sem derrubar a sessão de quem está cadastrando
       const { data, error } = await clienteSemSessao().auth.signUp({ email: emailDoLogin(login), password: f.senha })
       if (error) return msgErro(error)
-      const { error: e2 } = await supabase.rpc('criar_pessoa', { p_id: data.user?.id, p_nome: nome, p_login: login, p_gestor: f.gestor, p_acessos })
+      const { error: e2 } = await supabase.rpc('criar_pessoa', { p_id: data.user?.id, p_nome: nome, p_login: login, p_gestor: f.gestor, p_acessos, p_obras: obras })
       if (e2) return msgErro(e2)
       return void aoSalvar(`${nome}: cadastro criado. Entregue pessoalmente o usuário "${login}" e a senha provisória.`)
     }
@@ -105,7 +115,7 @@ function JanelaPessoa({ p, d, souEu, atuais, aoFechar, aoSalvar }) {
       const { error } = await supabase.from('pessoas').update({ nome, gestor: f.gestor }).eq('id', p.id)
       if (error) return msgErro(error)
     }
-    const { error } = await supabase.rpc('gravar_acessos', { p_pessoa: p.id, p_acessos })
+    const { error } = await supabase.rpc('gravar_acessos', { p_pessoa: p.id, p_acessos, p_obras: obras })
     if (error) return msgErro(error)
     if (login !== p.login || f.senha) {
       const { error: e3 } = await supabase.rpc('alterar_acesso', { p_pessoa: p.id, p_login: login !== p.login ? login : null, p_senha: f.senha || null })
@@ -135,12 +145,20 @@ function JanelaPessoa({ p, d, souEu, atuais, aoFechar, aoSalvar }) {
         )}
         <h4>Sistemas</h4>
         {d.sistemas.map(s => (
-          <label key={s.id} className="linha-acesso"><span>{s.nome}</span>
+          <Fragment key={s.id}>
+          <label className="linha-acesso"><span>{s.nome}</span>
             <select value={perfis[s.id]} onChange={e => setPerfis({ ...perfis, [s.id]: e.target.value })}>
               <option value="">Sem acesso</option>
               {d.perfis.filter(x => x.sistema_id === s.id).map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}
             </select>
           </label>
+          {escolheObras(s.id) && (
+            <div className="campo obras-acesso">Obras no {s.nome}
+              <SelecaoMultipla opcoes={d.obras} vazio="Nenhuma obra" selecionados={obras[s.id]}
+                aoAlternar={(id, ligar) => setObras(o => ({ ...o, [s.id]: ligar ? [...o[s.id], id] : o[s.id].filter(x => x !== id) }))} />
+            </div>
+          )}
+          </Fragment>
         ))}
         <div className="espaco">
           <Chave ligado={f.gestor} aoMudar={v => setF({ ...f, gestor: v })} rotulo="Gestor da Central: cuida de pessoas, obras e acessos" desabilitado={souEu} />

@@ -1,15 +1,15 @@
-import { useState } from 'react'
-import { HashRouter, Routes, Route, Navigate, NavLink, Link } from 'react-router-dom'
-import { Bug, Settings } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { configurado } from './comum/supabase'
 import { AuthProvider, useAuth } from './comum/auth'
-import { BotaoIcone } from './comum/ui'
-import Configuracoes, { VERSAO } from './comum/Configuracoes'
-import EnviarFeedback from './comum/EnviarFeedback'
+import { SistemaProvider } from './comum/sistema'
+import { VERSAO } from './comum/Configuracoes'
+import Topo from './comum/Topo'
 import Login from './central/Login'
 import PrimeiraSenha from './central/PrimeiraSenha'
 import Inicio from './central/Inicio'
 import Pessoas from './central/Pessoas'
+import Permissoes from './central/Permissoes'
 import Obras from './central/Obras'
 import Feedbacks from './central/Feedbacks'
 
@@ -34,16 +34,21 @@ export default function App() {
   )
 }
 
+// Cada sistema é uma pasta, baixada só quando a pessoa abre. O endereço é o id dele em central.sistemas.
+const SISTEMAS = {
+  atarefando: lazy(() => import('./atarefando')),
+}
+
 const TELAS = [
-  { caminho: '/', nome: 'Sistemas', elemento: <Inicio />, ver: () => true },
-  { caminho: '/pessoas', nome: 'Pessoas', elemento: <Pessoas />, ver: g => g },
-  { caminho: '/obras', nome: 'Obras', elemento: <Obras />, ver: () => true },
-  { caminho: '/feedbacks', nome: 'Feedbacks', elemento: <Feedbacks />, ver: () => true },
+  { caminho: '/', nome: 'Sistemas', elemento: <Inicio /> },
+  { caminho: '/pessoas', nome: 'Pessoas', elemento: <Pessoas />, soGestor: true },
+  { caminho: '/permissoes', nome: 'Permissões', elemento: <Permissoes />, soGestor: true },
+  { caminho: '/obras', nome: 'Obras', elemento: <Obras /> },
+  { caminho: '/feedbacks', nome: 'Feedbacks', elemento: <Feedbacks /> },
 ]
 
 function Portao() {
-  const { sessao, pessoa, erro, gestor, sair, recarregar } = useAuth()
-  const [janela, setJanela] = useState(null)   // 'config' | 'feedback'
+  const { sessao, pessoa, erro, sair, recarregar } = useAuth()
   if (sessao && erro) {
     return (
       <div className="centro">
@@ -69,20 +74,24 @@ function Portao() {
     )
   }
   if (pessoa.senha_provisoria) return <PrimeiraSenha />
-  const telas = TELAS.filter(t => t.ver(gestor))
+  return (
+    <Suspense fallback={<div className="centro">Carregando…</div>}>
+      <Routes>
+        {Object.entries(SISTEMAS).map(([id, Sistema]) => (
+          <Route key={id} path={`/${id}/*`} element={<SistemaProvider key={id} id={id}><Sistema /></SistemaProvider>} />
+        ))}
+        <Route path="*" element={<Central />} />
+      </Routes>
+    </Suspense>
+  )
+}
+
+function Central() {
+  const { gestor } = useAuth()
+  const telas = TELAS.filter(t => gestor || !t.soGestor)
   return (
     <>
-      <header className="topo">
-        <Link className="marca" to="/">Sistemas da <b>Instalações</b></Link>
-        <nav>{telas.map(t => <NavLink key={t.caminho} to={t.caminho} end={t.caminho === '/'}>{t.nome}</NavLink>)}</nav>
-        <span className="quem">
-          <span className="quem-nome">{pessoa.nome.split(' ')[0]}</span>
-          <BotaoIcone icone={Bug} titulo="Relatar um problema ou mandar uma ideia" aoClicar={() => setJanela('feedback')} tamanho={20} />
-          <BotaoIcone icone={Settings} titulo="Configurações" aoClicar={() => setJanela('config')} tamanho={20} />
-        </span>
-      </header>
-      {janela === 'config' && <Configuracoes aoFechar={() => setJanela(null)} />}
-      {janela === 'feedback' && <EnviarFeedback aoFechar={() => setJanela(null)} />}
+      <Topo marca={<>Sistemas da <b>Instalações</b></>} telas={telas} />
       <main>
         <Routes>
           {telas.map(t => <Route key={t.caminho} path={t.caminho} element={t.elemento} />)}

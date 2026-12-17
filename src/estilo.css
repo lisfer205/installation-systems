@@ -289,6 +289,12 @@ input.ruim { border-color: var(--vermelho); background: var(--erro-fundo); }
 
 /* ---------- Central ---------- */
 .topo .marca { color: #fff; text-decoration: none; }
+.voltar-sistemas { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 8px; color: #fff; }
+.voltar-sistemas:hover { background: rgba(255, 255, 255, .15); }
+.obras-acesso { margin: -.2rem 0 .6rem; }
+.cargo-perfil { margin: .4rem 0 .8rem; }
+.cargo-perfil label { max-width: 260px; }
+.cargo-perfil p { margin: .3rem 0 0; }
 .login h1 { font-size: 1.5rem; }
 .login .acoes { justify-content: center; }
 .login img { align-self: center; }
@@ -313,6 +319,13 @@ a.sistema:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .bloco { display: block; }
 .linha-acesso { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; font-size: 1rem; color: var(--texto); }
 .linha-acesso select { width: 55%; }
+.topo nav { overflow-x: auto; scrollbar-width: none; }
+.topo nav a { white-space: nowrap; }
 @media (max-width: 700px) {
   .grade-sistemas { grid-template-columns: 1fr; }
+  /* celular: marca e botões numa linha, menu (que rola de lado) na outra */
+  .topo { gap: .4rem; padding: .5rem .6rem; }
+  .topo nav { order: 3; width: 100%; flex: none; }
+  .topo .quem { margin-left: auto; }
+  .linha > .campo { flex-basis: 100%; }
 }

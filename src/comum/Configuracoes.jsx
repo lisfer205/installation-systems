@@ -24,7 +24,8 @@ export async function buscarAtualizacao() {
   return true
 }
 
-export default function Configuracoes({ aoFechar }) {
+// children = opções do sistema aberto
+export default function Configuracoes({ aoFechar, children }) {
   const { pessoa, gestor, sair } = useAuth()
   const [trocando, setTrocando] = useState(false)
   const [msg, setMsg] = useState('')
@@ -50,6 +51,8 @@ export default function Configuracoes({ aoFechar }) {
         <h4>Tema</h4>
         <EscolhaTema />
       </section>
+
+      {children}
 
       <section className="cfg">
         <h4>Minha senha</h4>

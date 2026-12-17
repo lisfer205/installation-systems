@@ -2,8 +2,10 @@
 
 Site principal: um login, uma lista de pessoas e de obras para todos os sistemas.
 
-- `src/central`: entrada, pessoas, obras e feedbacks. `src/comum`: partes usadas por todos os sistemas.
-- `supabase/migrations`: o banco. Só este repositório muda o banco do projeto. Cada sistema tem a sua área (schema).
+- `src/central`: entrada, pessoas, permissões, obras e feedbacks. `src/comum`: partes usadas por todos os sistemas.
+- `src/atarefando`: lançamento de tarefas das obras. O estilo dele fica preso a `.atarefando`.
+- Sistema novo: uma pasta em `src/`, uma linha em `SISTEMAS` (`src/App.jsx`) e uma área no banco; as permissões vêm de `central.meu_acesso`.
+- `supabase/migrations`: o banco. Só este repositório muda o banco do projeto. Cada sistema tem a sua área (schema). `supabase/copias`: cópias únicas das tabelas antigas.
 - A segurança fica no banco (RLS). O código é público: dados da empresa ficam em `dados/`, fora do Git.
 
 ```
