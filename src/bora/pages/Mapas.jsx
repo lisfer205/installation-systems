@@ -81,7 +81,7 @@ export default function Mapas() {
         </div>
       </details>
       <p className="sutil pequeno">{lista.length} de {mapas.length} mapas.</p>
-      <Modos rotulo="Ver" valor={aba} aoMudar={setAba} opcoes={[['cards', 'Cards'], ['grade', 'Obra × Disciplina']]} />
+      <Modos abas rotulo="Ver" valor={aba} aoMudar={setAba} opcoes={[['cards', 'Cards'], ['grade', 'Obra × Disciplina']]} />
       {!lista.length ? <p className="cartao">Nenhum mapa com esses filtros.</p>
         : aba === 'grade' ? <Grade lista={lista} />
           : <div className="cards dois">{lista.map(e => <CardDemanda key={e.id} e={e} aoAbrir={() => setAberto(e.id)} extra={<ResumoMapa e={e} />} />)}</div>}

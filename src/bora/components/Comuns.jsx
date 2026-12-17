@@ -45,8 +45,9 @@ export function CampoEscolha({ rotulo, ajuda, nota, valor, aoMudar, opcoes, vazi
 }
 
 // escolha entre telas ou modos: opcoes = [[valor, texto]]
-export const Modos = ({ valor, aoMudar, opcoes, rotulo }) => (
-  <div className="segmentos modos" role="group" aria-label={rotulo}>
+// abas = as divisões da tela, sublinhadas; senão, botões lado a lado
+export const Modos = ({ valor, aoMudar, opcoes, rotulo, abas }) => (
+  <div className={`segmentos modos${abas ? ' abas-tela' : ''}`} role="group" aria-label={rotulo}>
     {opcoes.map(([v, texto]) => <button type="button" key={v} className={v === valor ? 'ligado' : ''} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{texto}</button>)}
   </div>
 )

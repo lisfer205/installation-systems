@@ -14,7 +14,7 @@ export default function Nova() {
       <h2>Nova demanda</h2>
       <p className="sutil">Cadastre já com responsável, prioridade, início previsto e prazo. Para várias de uma vez (ex.: um mapa por obra e disciplina), use Criar várias.</p>
       {!u.pode('criar') && <p className="sutil pequeno">Como líder, você cria demandas para as pessoas do seu grupo ({meusGrupos}).</p>}
-      <Modos rotulo="Como criar" valor={aba} aoMudar={setAba} opcoes={[['uma', 'Uma demanda'], ['varias', 'Criar várias']]} />
+      <Modos abas rotulo="Como criar" valor={aba} aoMudar={setAba} opcoes={[['uma', 'Uma demanda'], ['varias', 'Criar várias']]} />
       {/* as duas ficam montadas: trocar de aba não apaga o que foi digitado */}
       <div hidden={aba !== 'uma'}><Uma /></div>
       <div hidden={aba !== 'varias'}><Varias /></div>

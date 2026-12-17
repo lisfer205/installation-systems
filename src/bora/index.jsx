@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { X } from 'lucide-react'
-import Topo from '../comum/Topo'
+import { BrushCleaning, CircleCheckBig, Inbox, LayoutDashboard, Lightbulb, ListChecks, Map, Settings, StickyNote, Table2, X } from 'lucide-react'
+import { useAuth } from '../comum/auth'
 import { BotaoIcone } from '../comum/ui'
 import { useSistema } from '../comum/sistema'
 import { DadosProvider, useBora } from './lib/dados'
+import Barra, { DO_SITE } from './components/Barra'
 import Minhas from './pages/Minhas'
 import Todas from './pages/Todas'
 import Nova from './pages/Nova'
@@ -14,22 +15,23 @@ import Mapas from './pages/Mapas'
 import Painel from './pages/Painel'
 import Faxina from './pages/Faxina'
 import './estilo.css'
+import './barra.css'
 
 const Anotacoes = lazy(() => import('./pages/Anotacoes'))
 const Configuracoes = lazy(() => import('./pages/Configuracoes'))
 
 // permissões: basta uma. contador: número ao lado do nome.
 const TELAS = [
-  { id: 'minhas', nome: 'Minhas demandas', permissoes: ['tela_minhas'], Tela: Minhas },
-  { id: 'sugerir', nome: 'Sugerir demanda', permissoes: ['sugerir_criacao', 'sugerir_edicao_proprias', 'sugerir_edicao_outras'], Tela: Sugerir, contador: (s, u) => s.autor === u.id && s.situacao === 'Reprovada' },
-  { id: 'anotacoes', nome: 'Minhas anotações', permissoes: ['tela_anotacoes'], Tela: Anotacoes },
-  { id: 'painel', nome: 'Painel', permissoes: ['tela_painel'], Tela: Painel },
-  { id: 'todas', nome: 'Todas as demandas', permissoes: ['tela_todas'], Tela: Todas },
-  { id: 'mapas', nome: 'Mapas', permissoes: ['tela_mapas'], Tela: Mapas },
-  { id: 'nova', nome: 'Nova demanda', permissoes: ['criar', 'criar_grupo'], Tela: Nova },
-  { id: 'sugestoes', nome: 'Sugestões', permissoes: ['aprovar_sugestoes', 'aprovar_sugestoes_grupo'], Tela: Sugestoes, contador: s => s.decide && s.situacao === 'Pendente' },
-  { id: 'faxina', nome: 'Faxina', permissoes: ['tela_faxina'], Tela: Faxina },
-  { id: 'configuracoes', nome: 'Configurações', permissoes: ['config_listas', 'config_campos', 'config_parametros', 'gerenciar_permissoes'], Tela: Configuracoes },
+  { id: 'minhas', secao: 'Meu trabalho', icone: ListChecks, nome: 'Minhas demandas', permissoes: ['tela_minhas'], Tela: Minhas },
+  { id: 'sugerir', secao: 'Meu trabalho', icone: Lightbulb, nome: 'Sugerir demanda', permissoes: ['sugerir_criacao', 'sugerir_edicao_proprias', 'sugerir_edicao_outras'], Tela: Sugerir, contador: (s, u) => s.autor === u.id && s.situacao === 'Reprovada' },
+  { id: 'anotacoes', secao: 'Meu trabalho', icone: StickyNote, nome: 'Minhas anotações', permissoes: ['tela_anotacoes'], Tela: Anotacoes },
+  { id: 'painel', secao: 'Gestão', icone: LayoutDashboard, nome: 'Painel', permissoes: ['tela_painel'], Tela: Painel },
+  { id: 'todas', secao: 'Gestão', icone: Table2, nome: 'Todas as demandas', permissoes: ['tela_todas'], Tela: Todas },
+  { id: 'mapas', secao: 'Gestão', icone: Map, nome: 'Mapas', permissoes: ['tela_mapas'], Tela: Mapas },
+  { id: 'nova', secao: 'Gestão', icone: CircleCheckBig, nome: 'Nova demanda', permissoes: ['criar', 'criar_grupo'], Tela: Nova },
+  { id: 'sugestoes', secao: 'Gestão', icone: Inbox, nome: 'Sugestões', permissoes: ['aprovar_sugestoes', 'aprovar_sugestoes_grupo'], Tela: Sugestoes, contador: s => s.decide && s.situacao === 'Pendente' },
+  { id: 'faxina', secao: 'Gestão', icone: BrushCleaning, nome: 'Faxina', permissoes: ['tela_faxina'], Tela: Faxina },
+  { id: 'configuracoes', secao: 'Administração', icone: Settings, nome: 'Configurações', permissoes: ['config_listas', 'config_campos', 'config_parametros', 'gerenciar_permissoes'], Tela: Configuracoes },
 ]
 
 export default function Bora() {
@@ -37,18 +39,21 @@ export default function Bora() {
 }
 
 function Corpo() {
+  const { gestor } = useAuth()
   const { pode } = useSistema()
   const { pronto, erro, recarregar, sugestoes, u, avisos, fecharAviso } = useBora()
   const telas = TELAS.filter(t => t.permissoes.some(pode))
   // quem acompanha a equipe abre no Painel; os outros, na primeira tela do menu
   const inicial = telas.find(t => t.id === 'painel') ?? telas[0]
-  const menu = telas.map(t => {
-    const n = pronto && t.contador ? sugestoes.filter(s => t.contador(s, u)).length : 0
-    return { caminho: `/bora/${t.id}`, nome: <>{t.nome}{n > 0 && <> <span className="contador">{n}</span></>}</> }
-  })
+  const contar = t => (pronto && t.contador ? sugestoes.filter(s => t.contador(s, u)).length : 0)
+  const secoes = ['Meu trabalho', 'Gestão', 'Administração'].map(secao => {
+    const itens = telas.filter(t => t.secao === secao).map(t => ({ caminho: `/bora/${t.id}`, nome: t.nome, icone: t.icone, n: contar(t) }))
+    return [secao, secao === 'Administração' && gestor ? [DO_SITE[0], ...itens, DO_SITE[1]] : itens]
+  }).filter(([, itens]) => itens.length)
+  const largo = ['tela_painel', 'tela_todas', 'tela_mapas', 'gerenciar_permissoes'].some(pode)      // os outros têm a tela no meio, mais estreita
   return (
-    <>
-      <Topo sistema="bora" marca={<>Bora <b>Instal</b></>} telas={menu} />
+    <div className={`bora-app${largo ? '' : ' centro-estreito'}`}>
+      <Barra secoes={secoes} />
       <main className="bora">
         {erro && <div className="cartao"><p className="erro">{erro}</p><button type="button" onClick={recarregar}>Tentar de novo</button></div>}
         {!pronto ? !erro && <p>Carregando…</p> : !telas.length ? <p className="cartao">Seu perfil ainda não tem nenhuma tela aqui. Peça a um gestor.</p> : (
@@ -61,6 +66,6 @@ function Corpo() {
       <div className="bora avisos" role="status">
         {avisos.map(a => <div key={a.id} className={a.tipo === 'ok' ? 'ok' : 'aviso'}><span>{a.texto}</span><BotaoIcone icone={X} titulo="Fechar aviso" aoClicar={() => fecharAviso(a.id)} tamanho={16} /></div>)}
       </div>
-    </>
+    </div>
   )
 }

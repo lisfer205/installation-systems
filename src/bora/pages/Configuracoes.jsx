@@ -16,7 +16,7 @@ export default function Configuracoes() {
     <>
       <h2>Configurações</h2>
       <p className="sutil">Categorias, campos de cada categoria, parâmetros dos alertas e grupos. Pessoas, senhas, permissões e obras ficam no site principal.</p>
-      <Modos rotulo="Configurações" valor={aba} aoMudar={setAba} opcoes={abas.map(([nome]) => [nome, nome])} />
+      <Modos abas rotulo="Configurações" valor={aba} aoMudar={setAba} opcoes={abas.map(([nome]) => [nome, nome])} />
       <Tela />
     </>
   )

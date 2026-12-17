@@ -1,0 +1,78 @@
+/* O Bora Instal tem o visual do programa anterior: barra à esquerda, fundo branco, abas sublinhadas e campos cinza. Tudo preso a .bora-app. */
+.bora-app {
+  --azul: #1f3a5f; --botao: #1f3a5f; --azul-claro: #e9ebef; --fundo: #fff; --texto: #202124; --sutil: #6b6d70; --borda: #d9dadc; --cartao: #fff;
+  --cabecalho-tabela: #f4f6f8; --barra: #f4f6f8; --campo: #f4f6f8; --caixa: #f8f8f8; --escolhido: #dde3ea; --marca: #c12033;
+  position: relative; display: flex; align-items: flex-start; min-height: 100vh; background: var(--fundo); color: var(--texto);
+}
+:root[data-tema='escuro'] .bora-app {
+  --azul: #7fa7dc; --botao: #2f5fa8; --azul-claro: #1e2d40; --fundo: #0f1720; --texto: #e8eaed; --sutil: #a2a7ae; --borda: #313a45; --cartao: #0f1720;
+  --cabecalho-tabela: #1b2531; --barra: #1b2531; --campo: #1b2531; --caixa: #161e27; --escolhido: #3c4959; --marca: #fff;
+}
+body:has(.bora-app) .versao-app { display: none; }
+
+/* barra */
+.barra-lateral { position: sticky; top: 0; flex: none; width: 300px; height: 100vh; height: 100dvh; overflow-y: auto; padding: 0 30px 24px; background: var(--barra); z-index: 30; scrollbar-width: thin; }
+.barra-lateral .logo { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.barra-lateral .logo a { display: inline-flex; align-items: center; gap: 8px; color: var(--marca); font: 600 1.06rem 'Segoe UI', Roboto, Arial, sans-serif; text-decoration: none; }
+.barra-lateral h6 { margin: 14px 0 4px; font-size: .875rem; font-weight: 500; color: color-mix(in srgb, var(--texto) 80%, transparent); }
+.barra-lateral nav a { display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 2px 0 4px; padding: 0 8px; border-radius: 6px; font-size: .9rem; color: color-mix(in srgb, var(--texto) 80%, transparent); text-decoration: none; }
+.barra-lateral nav a svg { flex: none; opacity: .8; }
+.barra-lateral nav a:hover { background: color-mix(in srgb, var(--escolhido) 55%, transparent); }
+.barra-lateral nav a.active { background: var(--escolhido); color: var(--texto); font-weight: 600; }
+.barra-lateral nav a:focus-visible { outline: 2px solid var(--azul); }
+.barra-lateral hr { border: 0; border-top: 1px solid var(--borda); margin: 22px 0; }
+.pessoa-barra { margin: 0 0 1rem; line-height: 1.5; }
+.pessoa-barra b { font-weight: 600; }
+.pessoa-barra small { display: block; }
+.botoes-barra { display: flex; flex-direction: column; gap: 12px; margin-bottom: 1rem; }
+.bora-app .botoes-barra > * { width: 100%; min-height: 40px; margin: 0; font-size: .9rem; border: 1px solid var(--borda); border-radius: 8px; background: color-mix(in srgb, var(--fundo) 75%, var(--barra)); color: var(--texto); text-decoration: none; }
+.fundo-barra { display: none; }
+
+/* área da tela */
+.bora-app > main.bora { flex: 1; min-width: 0; margin: 0 auto; }
+.faixa { position: absolute; inset: 0 0 auto; height: 60px; display: flex; align-items: center; gap: 1rem; padding: 0 1rem; z-index: 5; }
+.faixa a { line-height: 0; }
+.faixa .mais { margin-left: auto; color: var(--texto); }
+.bora-app main.bora { max-width: 1600px; padding: 80px 80px 5rem; }
+.bora-app.centro-estreito main.bora { max-width: 896px; }
+.bora-app main.bora > h2, .bora-app main.bora > .titulo-linha > h2 { font-size: 2.75rem; line-height: 1.2; font-weight: 700; margin: 0 0 .6rem; }
+.bora-app main.bora > h2 + p { margin: 0 0 1.4rem; }
+.bora-app main.bora > h3, .bora-app main.bora section:not(.cartao) > h3 { font-size: 1.7rem; font-weight: 600; margin: 1.6rem 0 .7rem; }
+.bora-app main.bora section:not(.cartao) > h3:first-child { margin-top: .4rem; }
+
+/* abas e escolhas */
+.bora-app .modos.abas-tela { width: 100%; border: 0; border-bottom: 2px solid var(--borda); border-radius: 0; gap: 1rem; overflow-x: auto; overflow-y: hidden; margin-bottom: 1.3rem; scrollbar-width: none; }
+.bora-app .modos.abas-tela button { flex: none; border-radius: 0; padding: 0; min-height: 40px; border: 0; font-weight: 400; font-size: .9rem; color: var(--texto); }
+.bora-app .modos.abas-tela button.ligado { background: transparent !important; color: var(--azul); box-shadow: inset 0 -2px 0 var(--azul); }
+.bora-app .modos:not(.abas-tela) button { font-weight: 400; font-size: .9rem; min-height: 32px; }
+.bora-app .segmentos button.ligado:not(.abas-tela *) { background: var(--azul-claro) !important; color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+.bora-app .modos:not(.abas-tela) button:first-child { border-radius: 9px 0 0 9px; }
+.bora-app .modos:not(.abas-tela) button:last-child { border-radius: 0 9px 9px 0; }
+.bora-app .chip.ligado { background: var(--azul-claro); color: var(--azul); border-color: var(--azul); }
+
+/* campos e botões */
+.bora-app .selecao-botao svg { flex: none; }
+.bora-app .selecao-botao:hover { filter: none; }
+.bora-app main.bora .formulario:not(.janela *) { max-width: none; }
+.bora-app main.bora .cartao.formulario:not(.janela *) { border: 0; padding: 0; background: none; }
+.bora-app :is(label, .campo, .campo-b) { color: var(--texto); }
+.bora-app :is(input:not([type='checkbox'], [type='radio']), select, textarea, .selecao-botao) { background-color: var(--campo); border-color: transparent; }
+.bora-app :is(input, select, textarea):disabled { background-color: var(--campo); opacity: .75; }
+.bora-app button.secundario { border-color: var(--borda); color: var(--texto); font-weight: 400; background: var(--fundo); }
+.bora-app button.secundario:hover:not(:disabled), .botoes-barra > a:hover { border-color: var(--azul); color: var(--azul); filter: none; }
+.bora-app button:not(.icone, .card, .pessoa, .pedaco, .link, .chave, .chip, .segmentos *, .selecao-botao, .anot *) { font-weight: 400; }
+.bora-app .botoes-card button { min-height: 38px; padding: .2rem .9rem; font-size: .9rem; }
+
+/* caixas cinza-claro, como os cards de hoje */
+.bora-app :is(.card, .indicador, button.pessoa, .contadores > div, .medidas > div) { background: var(--caixa); }
+.bora-app .contadores > div { border-width: 4px 0 0; }
+.bora-app button.pessoa.escolhida { background: var(--azul-claro); }
+
+@media (max-width: 1100px) { .bora-app main.bora { padding-inline: 2rem; } }
+@media (max-width: 800px) {
+  .barra-lateral { position: fixed; inset: 0 auto 0 0; z-index: 45; box-shadow: 0 0 30px rgba(0, 0, 0, .25); }
+  .fundo-barra { display: block; position: fixed; inset: 0; z-index: 44; background: rgba(10, 16, 28, .35); }
+  .bora-app main.bora { padding: 64px 1rem 4rem; }
+  .bora-app main.bora > h2, .bora-app main.bora > .titulo-linha > h2 { font-size: 1.75rem; }
+  .bora-app main.bora > h3, .bora-app main.bora section:not(.cartao) > h3 { font-size: 1.35rem; }
+}

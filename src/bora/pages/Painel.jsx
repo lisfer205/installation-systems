@@ -17,7 +17,7 @@ export default function Painel() {
     <>
       <h2>Painel</h2>
       <p className="sutil">Quem está atrasado, bloqueado ou sem atualizar, e o que precisa de atenção agora.</p>
-      <Modos rotulo="Painel" valor={aba} aoMudar={setAba} opcoes={[['geral', 'Geral'], ['mapas', 'B.I. dos Mapas']]} />
+      <Modos abas rotulo="Painel" valor={aba} aoMudar={setAba} opcoes={[['geral', 'Geral'], ['mapas', 'B.I. dos Mapas']]} />
       {aba === 'geral' ? <Geral /> : <PainelMapas />}
     </>
   )
