@@ -37,8 +37,8 @@ declare
   v_perfil smallint;
   n int;
 begin
-  if exists (select 1 from bora.demandas) or exists (select 1 from bora.historico) or exists (select 1 from bora.sugestoes) then
-    raise exception 'A área nova já tem demandas. Nada foi copiado.';
+  if exists (select 1 from bora.demandas) or exists (select 1 from bora.historico) or exists (select 1 from bora.sugestoes) or exists (select 1 from bora.anotacoes) then
+    raise exception 'A área nova já tem demandas ou anotações. Nada foi copiado.';
   end if;
 
   update bora.config x set valor = (j -> 'config' ->> x.chave)::int where j -> 'config' ? x.chave;
@@ -100,13 +100,21 @@ begin
     select pg_temp.quando(h ->> 'data_hora'), case when h ->> 'id_demanda' ~ '^\d+$' then (h ->> 'id_demanda')::int end, h ->> 'usuario', h ->> 'campo', h ->> 'valor_antes', h ->> 'valor_depois'
       from jsonb_array_elements(j -> 'historico') with ordinality z(h, i) order by i;
 
+  insert into bora.cadernos (dono, id, nome, cor, criado_em)
+    select pg_temp.pessoa(k ->> 'dono'), k ->> 'id', k ->> 'nome', k ->> 'cor', coalesce(pg_temp.quando(k ->> 'criado_em'), now()) from jsonb_array_elements(j -> 'cadernos') k;
+  insert into bora.anotacoes (dono, id, caderno, titulo, conteudo, cor, fixada, criada_em, atualizada_em, rev, lixeira)
+    select pg_temp.pessoa(a ->> 'dono'), a ->> 'id', nullif(a ->> 'caderno', ''), a ->> 'titulo', a ->> 'conteudo', a ->> 'cor', (a ->> 'fixada')::boolean,
+           coalesce(pg_temp.quando(a ->> 'criada_em'), now()), coalesce(pg_temp.quando(a ->> 'atualizada_em'), now()), greatest((a ->> 'rev')::int, 1), pg_temp.quando(a ->> 'lixeira')
+      from jsonb_array_elements(j -> 'anotacoes') a;
+
   -- conferência: cada demanda, campo a campo
   select count(*) into n from jsonb_array_elements(j -> 'demandas') d left join bora.demandas x on x.id = (d ->> 'id')::int
    where x.id is null or (bora.ficha(x) - 'versao') || jsonb_build_object('etapas', coalesce(x.etapas, 'null')) is distinct from
      (d - 'campos') || (d -> 'campos') || jsonb_build_object('obra', coalesce(pg_temp.obra(d ->> 'obra')::text, 'geral'), 'responsavel', coalesce(pg_temp.pessoa(d ->> 'responsavel')::text, ''));
   if n > 0 then raise exception '% demanda(s) com conteúdo diferente da planilha.', n; end if;
   if (select count(*) from bora.demandas) <> jsonb_array_length(j -> 'demandas') or (select count(*) from bora.historico) <> jsonb_array_length(j -> 'historico')
-     or (select count(*) from bora.sugestoes) <> jsonb_array_length(j -> 'sugestoes') then raise exception 'Quantidade de linhas diferente da planilha.'; end if;
+     or (select count(*) from bora.sugestoes) <> jsonb_array_length(j -> 'sugestoes')
+     or (select count(*) from bora.cadernos) <> coalesce(jsonb_array_length(j -> 'cadernos'), 0) or (select count(*) from bora.anotacoes) <> coalesce(jsonb_array_length(j -> 'anotacoes'), 0) then raise exception 'Quantidade de linhas diferente da planilha.'; end if;
 end $$;
 
 commit;
