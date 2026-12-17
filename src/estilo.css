@@ -306,7 +306,7 @@ td.acoes { display: table-cell; }
 a.sistema:hover { border-color: var(--azul); }
 a.sistema:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .sistema.parado { opacity: .6; }
-.sis-icone { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 14px; background: var(--azul-claro); color: var(--azul); }
+.sis-icone { flex: none; line-height: 0; color: var(--azul); }
 .sis-texto { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
 .sis-texto b { font-size: 1.15rem; }
 .sis-texto small svg { vertical-align: -1px; }

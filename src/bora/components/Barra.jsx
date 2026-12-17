@@ -7,6 +7,7 @@ import { BotaoIcone, Janela } from '../../comum/ui'
 import Configuracoes, { VERSAO } from '../../comum/Configuracoes'
 import EnviarFeedback from '../../comum/EnviarFeedback'
 import FormSenha from '../../comum/FormSenha'
+import IconeSistema from '../../comum/IconeSistema'
 import { VoltarSistemas } from '../../comum/Topo'
 import { useBora } from '../lib/dados'
 
@@ -14,14 +15,6 @@ const CHAVE = 'bora-barra'
 const tela = matchMedia('(max-width: 800px)')
 const estreita = () => tela.matches
 const comoAbre = () => !estreita() && localStorage.getItem(CHAVE) !== 'recolhida'
-
-// O quadrado vermelho com o B
-const Icone = ({ tamanho }) => (
-  <svg viewBox="0 0 64 64" width={tamanho} height={tamanho} aria-hidden="true">
-    <rect width="64" height="64" rx="15" fill="#C12033" />
-    <path d="M15 29.7H32.6A9.4 9.4 0 0 1 32.6 48.5H15V14.5H30.5A7.6 7.6 0 0 1 30.5 29.7H15M40.5 22l8-8M44.8 26.3l8-8M49.1 30.6l8-8" fill="none" stroke="#fff" strokeWidth="4.6" />
-  </svg>
-)
 
 // Barra do lado esquerdo. secoes: [[nome, [{ caminho, nome, icone, n }]]]. Recolhe no «; no celular abre por cima da tela.
 export default function Barra({ secoes }) {
@@ -52,14 +45,14 @@ export default function Barra({ secoes }) {
   return (
     <>
       <header className="faixa">
-        {!aberta && <><VoltarSistemas /><Link to="/bora" aria-label="Bora Instal"><Icone tamanho={32} /></Link><BotaoIcone icone={ChevronsRight} titulo="Abrir o menu" aoClicar={() => mudar(true)} tamanho={20} /></>}
+        {!aberta && <><VoltarSistemas /><Link to="/bora" aria-label="Bora Instal"><IconeSistema id="bora" tamanho={32} /></Link><BotaoIcone icone={ChevronsRight} titulo="Abrir o menu" aoClicar={() => mudar(true)} tamanho={20} /></>}
         <BotaoIcone className="mais" icone={EllipsisVertical} titulo="Tema e versão" aoClicar={() => setJanela('config')} tamanho={20} />
       </header>
       {aberta && (
         <>
           <div className="fundo-barra" onClick={() => setAberta(false)} />
           <aside className="barra-lateral">
-            <div className="logo"><VoltarSistemas /><Link className="marca-bora" to="/bora"><Icone tamanho={26} /> Bora Instal</Link><BotaoIcone icone={ChevronsLeft} titulo="Recolher o menu" aoClicar={() => mudar(false)} tamanho={20} /></div>
+            <div className="logo"><VoltarSistemas /><Link className="marca-bora" to="/bora"><IconeSistema id="bora" tamanho={26} /> Bora Instal</Link><BotaoIcone icone={ChevronsLeft} titulo="Recolher o menu" aoClicar={() => mudar(false)} tamanho={20} /></div>
             <nav aria-label="Telas">
               {secoes.map(([nome, itens]) => <div key={nome}><h6>{nome}</h6>{itens.map(item)}</div>)}
             </nav>

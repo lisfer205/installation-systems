@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calculator, ClipboardCheck, ExternalLink, LayoutGrid, ListTodo } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { supabase, msgErro } from '../comum/supabase'
 import { useAuth } from '../comum/auth'
-
-const ICONES = { atarefando: ClipboardCheck, orcai: Calculator, bora: ListTodo }
+import IconeSistema from '../comum/IconeSistema'
 
 export default function Inicio() {
   const { pessoa, acessos, gestor } = useAuth()
@@ -35,10 +34,9 @@ export default function Inicio() {
 }
 
 function Sistema({ s, perfil }) {
-  const Icone = ICONES[s.id] ?? LayoutGrid
   const corpo = (
     <>
-      <span className="sis-icone"><Icone size={30} strokeWidth={1.8} /></span>
+      <span className="sis-icone"><IconeSistema id={s.id} tamanho={60} /></span>
       <span className="sis-texto">
         <b>{s.nome}</b>
         <span className="sutil">{s.descricao}</span>
