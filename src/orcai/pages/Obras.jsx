@@ -5,6 +5,7 @@ import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { brl0, mesAno, num } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
+import LinkObras from '../../comum/LinkObras'
 
 export default function Obras() {
   const { pode } = useSistema()
@@ -91,7 +92,7 @@ function IncluirObra({ jaTem, aoFechar }) {
             {faltam.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
           </select>
         </label>
-        <p className="sutil pequeno">Não está na lista? Um gestor cadastra em <Link to="/obras">Obras, no site principal</Link>.</p>
+        <p className="sutil pequeno">Não está na lista? Um gestor cadastra em <LinkObras />.</p>
         <label>INCC do orçamento
           <select value={f.mes} onChange={e => setF({ ...f, mes: e.target.value })} required>
             {meses.map(m => <option key={m.mes} value={m.mes}>{mesAno(m.mes)} ({num(m.indice, 3)})</option>)}
@@ -121,7 +122,7 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
   return (
     <Janela titulo={obra.obra} aoFechar={aoFechar}>
       <form onSubmit={salvar}>
-        <p className="pequeno sutil">Nome e cidade são os da lista comum. Um gestor edita em <Link to="/obras">Obras, no site principal</Link>.</p>
+        <p className="pequeno sutil">Nome e cidade são os da lista comum. Um gestor edita em <LinkObras />.</p>
         <Chave ligado={f.ativa} aoMudar={v => setF({ ...f, ativa: v })} rotulo="Orçamento ativo" rotuloDesligado="Arquivado" />
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes separado">

@@ -41,12 +41,13 @@ const SISTEMAS = {
   bora: lazy(() => import('./bora')),
 }
 
+// Pessoas, Permissões e Obras abrem pela página inicial; Feedbacks, pelo botão do inseto na barra
 const TELAS = [
-  { caminho: '/', nome: 'Sistemas', elemento: <Inicio /> },
-  { caminho: '/pessoas', nome: 'Pessoas', elemento: <Pessoas />, soGestor: true },
-  { caminho: '/permissoes', nome: 'Permissões', elemento: <Permissoes />, soGestor: true },
-  { caminho: '/obras', nome: 'Obras', elemento: <Obras /> },
-  { caminho: '/feedbacks', nome: 'Feedbacks', elemento: <Feedbacks /> },
+  { caminho: '/', elemento: <Inicio /> },
+  { caminho: '/pessoas', elemento: <Pessoas />, soGestor: true },
+  { caminho: '/permissoes', elemento: <Permissoes />, soGestor: true },
+  { caminho: '/obras', elemento: <Obras />, soGestor: true },
+  { caminho: '/feedbacks', elemento: <Feedbacks /> },
 ]
 
 function Portao() {
@@ -93,7 +94,7 @@ function Central() {
   const telas = TELAS.filter(t => gestor || !t.soGestor)
   return (
     <>
-      <Topo marca={<>Sistemas da <b>Instalações</b></>} telas={telas} />
+      <Topo marca={<>Sistemas da <b>Instalações</b></>} />
       <main>
         <Routes>
           {telas.map(t => <Route key={t.caminho} path={t.caminho} element={t.elemento} />)}

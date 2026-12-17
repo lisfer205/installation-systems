@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { Bug, Lightbulb } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Bug, Lightbulb, MessagesSquare } from 'lucide-react'
 import { supabase, msgErro } from './supabase'
 import { useAuth } from './auth'
 import { ArquivoEscolhido, EnviarArquivo, Janela } from './ui'
@@ -39,7 +39,7 @@ export async function reduzirImagem(arquivo, max = 1600) {
 
 // sistema: de onde o feedback foi enviado (vazio = site principal)
 export default function EnviarFeedback({ sistema = null, aoFechar, aoEnviar }) {
-  const { pessoa } = useAuth()
+  const { pessoa, gestor } = useAuth()
   const { pathname } = useLocation()
   const [tipo, setTipo] = useState('problema')
   const [texto, setTexto] = useState('')
@@ -79,7 +79,7 @@ export default function EnviarFeedback({ sistema = null, aoFechar, aoEnviar }) {
     <Janela titulo="Enviar feedback" aoFechar={aoFechar} largura={500}>
       {enviado ? (
         <>
-          <p className="ok">Recebido, obrigado! A resposta aparece na tela Feedbacks.</p>
+          <p className="ok">Recebido, obrigado! A resposta aparece na lista de feedbacks.</p>
           <button type="button" className="secundario" onClick={aoFechar}>Fechar</button>
         </>
       ) : (
@@ -98,6 +98,7 @@ export default function EnviarFeedback({ sistema = null, aoFechar, aoEnviar }) {
           <button className="espaco" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar'}</button>
         </form>
       )}
+      {pathname !== '/feedbacks' && <Link className="com-icone ver-feedbacks" to="/feedbacks"><MessagesSquare size={17} /> {gestor ? 'Ver e responder os feedbacks' : 'Ver os que enviei e as respostas'}</Link>}
     </Janela>
   )
 }

@@ -1,36 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bug, LayoutGrid, Settings } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Bug, LayoutGrid, Menu as IconeMenu, Settings } from 'lucide-react'
 import { useAuth } from './auth'
 import { BotaoIcone } from './ui'
 import Configuracoes from './Configuracoes'
 import EnviarFeedback from './EnviarFeedback'
+import IconeSistema from './IconeSistema'
 
-// Sempre no canto de cima, à esquerda, antes do nome do sistema
-export const VoltarSistemas = () => <Link className="voltar-sistemas" to="/" title="Voltar aos sistemas" aria-label="Voltar aos sistemas"><LayoutGrid size={20} /></Link>
-
-// Barra de cima. telas: [{ caminho, nome }]. sistema: id do sistema aberto (vazio = site principal).
-// children = opções do sistema dentro de Configurações.
-export default function Topo({ marca, telas, sistema, children }) {
+// Barra de cima, igual em tudo: quadradinhos (voltar à central), ícone e nome do sistema; à direita, quem está usando, feedback e configurações.
+// As telas ficam no menu da esquerda (Estrutura), nunca aqui. sistema vazio = site principal.
+// children = opções do sistema dentro de Configurações. aoMenu: abre o menu no celular.
+export default function Topo({ marca, sistema, aoMenu, children }) {
   const { pessoa } = useAuth()
   const [janela, setJanela] = useState(null)   // 'config' | 'feedback'
-  const nav = useRef(null)
   const { pathname } = useLocation()
-  // no celular o menu rola de lado: deixa à vista a tela aberta
-  useEffect(() => {
-    const a = nav.current.querySelector('.active')
-    if (a) nav.current.scrollLeft = a.offsetLeft - nav.current.offsetLeft - (nav.current.clientWidth - a.offsetWidth) / 2
-  }, [pathname])
   return (
     <>
       <header className="topo">
-        {sistema && <VoltarSistemas />}
-        <Link className="marca" to={sistema ? `/${sistema}` : '/'}>{marca}</Link>
-        <nav ref={nav}>{telas.map(t => <NavLink key={t.caminho} to={t.caminho} end={t.caminho === '/'}>{t.nome}</NavLink>)}</nav>
+        {(sistema || pathname !== '/') && <Link className="voltar-sistemas" to="/" title="Voltar aos sistemas" aria-label="Voltar aos sistemas"><LayoutGrid size={20} /></Link>}
+        <Link className="marca" to={sistema ? `/${sistema}` : '/'}>{sistema && <IconeSistema id={sistema} tamanho={32} />}<span>{marca}</span></Link>
         <span className="quem">
           <span className="quem-nome">{pessoa.nome.split(' ')[0]}</span>
           <BotaoIcone icone={Bug} titulo="Relatar um problema ou mandar uma ideia" aoClicar={() => setJanela('feedback')} tamanho={20} />
           <BotaoIcone icone={Settings} titulo="Configurações" aoClicar={() => setJanela('config')} tamanho={20} />
+          {aoMenu && <BotaoIcone className="abrir-menu" icone={IconeMenu} titulo="Telas" aoClicar={aoMenu} tamanho={22} />}
         </span>
       </header>
       {janela === 'config' && <Configuracoes aoFechar={() => setJanela(null)}>{children}</Configuracoes>}

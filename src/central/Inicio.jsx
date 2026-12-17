@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
+import { Building2, ExternalLink, ShieldCheck, Users } from 'lucide-react'
 import { supabase, msgErro } from '../comum/supabase'
 import { useAuth } from '../comum/auth'
 import IconeSistema from '../comum/IconeSistema'
+
+const ADMINISTRACAO = [
+  { caminho: '/pessoas', nome: 'Pessoas', descricao: 'Quem entra e em quais sistemas', icone: Users },
+  { caminho: '/permissoes', nome: 'Permissões', descricao: 'O que cada perfil pode fazer', icone: ShieldCheck },
+  { caminho: '/obras', nome: 'Obras', descricao: 'Lista comum a todos os sistemas', icone: Building2 },
+]
 
 export default function Inicio() {
   const { pessoa, acessos, gestor } = useAuth()
@@ -28,7 +34,17 @@ export default function Inicio() {
           )}
         </div>
       )}
-      {gestor && <Espaco />}
+      {gestor && (
+        <>
+          <h3>Administração</h3>
+          <div className="grade-sistemas">
+            {ADMINISTRACAO.map(({ caminho, nome, descricao, icone: I }) => (
+              <Link key={caminho} className="cartao sistema adm" to={caminho}><I size={24} strokeWidth={1.8} /><span className="sis-texto"><b>{nome}</b><span className="sutil">{descricao}</span></span></Link>
+            ))}
+          </div>
+          <Espaco />
+        </>
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { brl, lerCSV, paraNumero, NIVEIS } from '../lib/util'
@@ -8,6 +8,7 @@ import { EyeOff, Eye, MessageSquarePlus, Pencil, Plus, Trash2 } from 'lucide-rea
 import { SugerirAjuste } from '../components/Sugestoes'
 import { BotaoIcone, EnviarArquivo, Janela } from '../../comum/ui'
 import AssistenteTorre, { AptosPorAla } from '../components/AssistenteTorre'
+import LinkObras from '../../comum/LinkObras'
 
 const ehFK = e => /foreign key/i.test(e?.message ?? '')
 
@@ -72,7 +73,7 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
 
   return (
     <Janela titulo={obra.nome} aoFechar={aoFechar}>
-      <p className="pequeno sutil">Nome e cidade são os da lista comum. Um gestor edita em <Link to="/obras">Obras, no site principal</Link>.</p>
+      <p className="pequeno sutil">Nome e cidade são os da lista comum. Um gestor edita em <LinkObras />.</p>
       <hr />
       <div className="zona-perigo">
         <p className="pequeno">{obra.ativa

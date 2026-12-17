@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
+import LinkObras from '../../comum/LinkObras'
 
 // As obras que usam o Atarefando. O cadastro (nome, cidade) é o da lista comum, no site principal.
 export default function Obras() {
@@ -55,7 +56,7 @@ export default function Obras() {
             {faltam.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
           </select>
           <button disabled={!nova}>Incluir</button>
-          <span className="sutil pequeno">Não está na lista? Um gestor cadastra em <Link to="/obras">Obras, no site principal</Link>.</span>
+          <span className="sutil pequeno">Não está na lista? Um gestor cadastra em <LinkObras />.</span>
         </form>
       )}
     </>

@@ -1,11 +1,11 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { BrushCleaning, CircleCheckBig, Inbox, LayoutDashboard, Lightbulb, ListChecks, Map, Settings, StickyNote, Table2, X } from 'lucide-react'
+import { BrushCleaning, CircleCheckBig, Inbox, LayoutDashboard, Lightbulb, ListChecks, Map, RefreshCw, Settings, ShieldUser, StickyNote, Table2, X } from 'lucide-react'
 import { useAuth } from '../comum/auth'
+import Estrutura from '../comum/Estrutura'
 import { BotaoIcone } from '../comum/ui'
 import { useSistema } from '../comum/sistema'
 import { DadosProvider, useBora } from './lib/dados'
-import Barra, { DO_SITE } from './components/Barra'
 import Minhas from './pages/Minhas'
 import Todas from './pages/Todas'
 import Nova from './pages/Nova'
@@ -34,6 +34,9 @@ const TELAS = [
   { id: 'configuracoes', secao: 'Administração', icone: Settings, nome: 'Configurações', permissoes: ['config_listas', 'config_campos', 'config_parametros', 'gerenciar_permissoes'], Tela: Configuracoes },
 ]
 
+// fica no site principal, mas continua no menu
+const PERMISSOES = { caminho: '/permissoes', nome: 'Permissões', icone: ShieldUser }
+
 export default function Bora() {
   return <DadosProvider><Corpo /></DadosProvider>
 }
@@ -42,18 +45,22 @@ function Corpo() {
   const { gestor } = useAuth()
   const { pode } = useSistema()
   const { pronto, erro, recarregar, sugestoes, u, avisos, fecharAviso } = useBora()
+  const [lendo, setLendo] = useState(false)
+  async function reler() {
+    setLendo(true); await recarregar(); setLendo(false)
+  }
   const telas = TELAS.filter(t => t.permissoes.some(pode))
   // quem acompanha a equipe abre no Painel; os outros, na primeira tela do menu
   const inicial = telas.find(t => t.id === 'painel') ?? telas[0]
   const contar = t => (pronto && t.contador ? sugestoes.filter(s => t.contador(s, u)).length : 0)
   const secoes = ['Meu trabalho', 'Gestão', 'Administração'].map(secao => {
     const itens = telas.filter(t => t.secao === secao).map(t => ({ caminho: `/bora/${t.id}`, nome: t.nome, icone: t.icone, n: contar(t) }))
-    return [secao, secao === 'Administração' && gestor ? [DO_SITE[0], ...itens, DO_SITE[1]] : itens]
+    return [secao, secao === 'Administração' && gestor ? [...itens, PERMISSOES] : itens]
   }).filter(([, itens]) => itens.length)
   const largo = ['tela_painel', 'tela_todas', 'tela_mapas', 'gerenciar_permissoes'].some(pode)      // os outros têm a tela no meio, mais estreita
   return (
-    <div className={`bora-app${largo ? '' : ' centro-estreito'}`}>
-      <Barra secoes={secoes} />
+    <Estrutura sistema="bora" marca={<>Bora <b>Instal</b></>} className={`bora-app${largo ? '' : ' centro-estreito'}`} secoes={secoes}
+      rodape={[{ nome: 'Recarregar dados', icone: RefreshCw, aoClicar: reler, girando: lendo }]}>
       <main className="bora">
         {erro && <div className="cartao"><p className="erro">{erro}</p><button type="button" onClick={recarregar}>Tentar de novo</button></div>}
         {!pronto ? !erro && <p>Carregando…</p> : !telas.length ? <p className="cartao">Seu perfil ainda não tem nenhuma tela aqui. Peça a um gestor.</p> : (
@@ -66,6 +73,6 @@ function Corpo() {
       <div className="bora avisos" role="status">
         {avisos.map(a => <div key={a.id} className={a.tipo === 'ok' ? 'ok' : 'aviso'}><span>{a.texto}</span><BotaoIcone icone={X} titulo="Fechar aviso" aoClicar={() => fecharAviso(a.id)} tamanho={16} /></div>)}
       </div>
-    </div>
+    </Estrutura>
   )
 }
