@@ -1,0 +1,121 @@
+/* Estilo do Bora Instal: só o que o estilo comum não tem. Preso a .bora, para não mudar os outros sistemas. */
+main.bora { max-width: 1100px; }
+.bora { --c-azul: #1f3a5f; }
+:root[data-tema='escuro'] .bora { --c-azul: #7fa7dc; }
+.bora .cor-vermelho { --c: #d93025; }
+.bora .cor-amarelo { --c: #e8a400; }
+.bora .cor-verde { --c: #1e8e3e; }
+.bora .cor-laranja { --c: #e8710a; }
+.bora .cor-roxo { --c: #7b4fc9; }
+.bora .cor-revisao { --c: #1a73e8; }
+.bora .cor-azul { --c: var(--c-azul); }
+.bora .cor-cinza { --c: #80868b; }
+.bora .texto-vermelho { color: var(--vermelho); }
+.bora .texto-amarelo { color: #9a5b00; }
+:root[data-tema='escuro'] .bora .texto-amarelo { color: #ffcf70; }
+.bora .forte { font-weight: 600; }
+.bora .larga { width: 100%; }
+.bora .quebra { overflow-wrap: anywhere; white-space: pre-line; }
+.bora .quebra-linha { flex-wrap: wrap; align-items: flex-start; white-space: normal; }
+.bora .na-linha { vertical-align: -2px; }
+.bora h2 + p { margin-top: -.4rem; }
+.bora h4 { margin: 0 0 .4rem; font-size: 1rem; }
+.bora [hidden] { display: none; }
+.bora mark { background: var(--amarelo); color: inherit; border-radius: 4px; padding: 0 .3rem; font-weight: 600; }
+.bora .link.com-icone { justify-content: flex-start; min-height: 32px; }
+
+/* contadores */
+.bora .contadores { display: flex; gap: .6rem; margin: .8rem 0; }
+.bora .contadores > div { flex: 1 1 0; min-width: 0; text-align: center; padding: .5rem .3rem; border-radius: var(--raio); background: var(--cartao); border: 1px solid var(--borda); border-top: 4px solid var(--c); }
+.bora .contadores b { display: block; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bora .contadores span { font-size: .78rem; color: var(--sutil); }
+.bora .modos { width: fit-content; max-width: 100%; margin-bottom: .9rem; overflow-x: auto; }
+.bora .modos button { padding: .3rem 1rem; }
+
+/* card da demanda */
+.bora .demanda { margin-bottom: .8rem; }
+.bora .card { display: block; width: 100%; text-align: left; font-weight: 400; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-left: 6px solid var(--c); border-radius: var(--raio); padding: .65rem .8rem; line-height: 1.35; }
+.bora button.card:hover { filter: none; border-color: var(--c); box-shadow: 0 2px 10px rgba(0, 0, 0, .1); }
+.bora .card > span { display: block; }
+.bora .card .l1 { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
+.bora .card .l1 b { font-weight: 600; overflow-wrap: anywhere; }
+.bora .card .l2, .bora .card .l3 { font-size: .9rem; color: var(--sutil); margin-top: .25rem; overflow-wrap: anywhere; }
+.bora .card .l3 { color: var(--texto); }
+.bora .l4 { display: flex !important; flex-wrap: wrap; align-items: center; gap: .15rem .9rem; font-size: .85rem; margin: .35rem 0 0; }
+.bora .etiqueta { display: inline-block; background: var(--c); color: #fff; border-radius: 99px; padding: .1rem .6rem; font-size: .76rem; font-weight: 600; white-space: nowrap; }
+.bora .etiqueta.cor-amarelo { color: #3a2a00; }
+:root[data-tema='escuro'] .bora .etiqueta.cor-azul { color: #0b1d3a; }
+.bora .farol { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.bora .farol i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.bora .progresso { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 400; white-space: nowrap; }
+.bora .progresso .trilha { width: 70px; height: 7px; border-radius: 4px; background: var(--borda); overflow: hidden; }
+.bora .progresso .trilha span { display: block; height: 100%; background: #1e8e3e; }
+.bora .botoes-card { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+.bora .botoes-card button { margin: 0; }
+.bora .topo-demanda { margin-bottom: .8rem; }
+.bora .topo-demanda p { margin: .3rem 0; }
+
+/* formulários */
+.bora .formulario { max-width: 860px; }
+.bora .grade-campos { display: grid; gap: 0 .8rem; align-items: start; }
+.bora .grade-campos.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bora .grade-campos.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bora .grade-campos.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bora .campo-b input, .bora .campo-b select { width: 100%; min-width: 0; }
+.bora .campo-b > span { display: inline-flex; align-items: center; gap: .25rem; }
+.bora :is(input, select, textarea):disabled { background: var(--fundo); color: var(--sutil); opacity: 1; }
+.bora button.ajuda { background: none; color: var(--sutil); padding: 0 .15rem; min-height: 0; line-height: 0; }
+.bora .cadeado { display: inline-flex; align-items: center; gap: .25rem; color: var(--sutil); }
+.bora .bloco-lista { border: 1px solid var(--borda); border-radius: var(--raio); padding: .7rem .8rem; margin-bottom: .8rem; }
+.bora .bloco-lista p { margin: .2rem 0; }
+.bora .bloco-lista .bloco-lista { border: 0; border-top: 1px solid var(--borda); border-radius: 0; padding: .6rem 0 0; margin: .4rem 0 0; }
+.bora .multiplo { display: flex; align-items: center; gap: .3rem; }
+.bora .multiplo .campo-b { flex: 1; }
+.bora .linha-fornecedor { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.bora .linha-fornecedor > span { display: inline-flex; flex: none; }
+.bora .fornecedor { padding: .2rem 0; overflow-wrap: anywhere; }
+.bora .fornecedor small { display: block; margin-left: 1.6rem; }
+.bora .confirmar { max-width: 100%; }
+.bora .confirmar .painel { white-space: normal; margin-bottom: 0; }
+.bora .confirmar p { margin-top: 0; }
+
+/* listas, filtros e tabelas */
+.bora details.dobra summary { cursor: pointer; font-weight: 600; padding: .2rem 0; }
+.bora details.dobra[open] summary { margin-bottom: .6rem; }
+.bora .item-lista { display: flex; align-items: center; justify-content: space-between; gap: .8rem; border-bottom: 1px solid var(--borda); padding: .4rem 0; font-size: .93rem; }
+.bora .item-lista small { display: block; color: var(--sutil); }
+.bora .filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .2rem .8rem; margin: .7rem 0; }
+.bora .filtros .campo, .bora .filtros .selecao-multipla { min-width: 0; }
+.bora table.rapida td.titulo { min-width: 220px; }
+.bora table.rapida td input:not([type='checkbox']) { min-width: 150px; width: 100%; }
+.bora table.rapida td input.larga { min-width: 260px; }
+.bora td.prazo { white-space: nowrap; }
+.bora td.centro-td { text-align: center; }
+.bora td input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; }
+.bora .salvar-tudo { margin-bottom: 1rem; }
+.bora .registro { white-space: pre-wrap; font-family: inherit; font-size: .88rem; margin: 0; }
+
+/* criar várias */
+.bora .linha-lote { padding: .7rem .8rem .4rem; margin-bottom: .6rem; }
+.bora .lote-topo { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+.bora .lote-topo input { flex: 1; min-width: 0; font-weight: 600; }
+.bora .numero { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--botao); color: #fff; font-weight: 600; font-size: .85rem; }
+.bora .lote-campos { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.bora .fim-lote { margin-bottom: .9rem; }
+.bora .datas-linha summary { cursor: pointer; color: var(--azul); font-size: .88rem; margin-bottom: .4rem; width: fit-content; }
+.bora .datas-linha summary svg { vertical-align: -2px; }
+.bora .resumo-lote { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.bora .resumo-lote > span { border-radius: 99px; padding: .15rem .75rem; font-size: .88rem; background: var(--azul-claro); }
+.bora .resumo-lote > .alerta { background: var(--erro-fundo); color: var(--vermelho); }
+
+/* avisos depois de gravar */
+.bora.avisos { position: fixed; right: 1rem; bottom: 1rem; left: 1rem; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; pointer-events: none; }
+.bora.avisos > div { pointer-events: auto; display: flex; align-items: flex-start; gap: .5rem; max-width: 480px; padding: .6rem .8rem; border-radius: var(--raio); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); white-space: pre-line; }
+
+@media (max-width: 700px) {
+  .bora .grade-campos.c2, .bora .grade-campos.c3 { grid-template-columns: minmax(0, 1fr); }
+  .bora .grade-campos.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bora .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bora .modos { width: 100%; }
+  .bora .modos button { padding: .3rem .5rem; }
+}

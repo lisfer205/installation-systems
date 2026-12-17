@@ -49,7 +49,7 @@ export default function Permissoes() {
   return (
     <>
       <h2>Permissões</h2>
-      <p className="sutil pequeno">Cada pessoa tem um perfil em cada sistema e pode ter exceções: ganhar ou perder uma permissão só para ela. As permissões são conferidas no banco, não só nas telas. O Bora Instal aparece aqui quando entrar no site.</p>
+      <p className="sutil pequeno">Cada pessoa tem um perfil em cada sistema e pode ter exceções: ganhar ou perder uma permissão só para ela. As permissões são conferidas no banco, não só nas telas.</p>
       <div className="linha">
         <label>Sistema
           <select value={id} onChange={e => setSistema(e.target.value)}>{d.sistemas.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
@@ -88,7 +88,7 @@ function Perfis({ s, recarregar, setErro }) {
   async function criar(e) {
     e.preventDefault()
     const base = s.perfis.find(p => p.id === +janela.copiar)
-    const permissoes = base?.tudo ? s.catalogo.map(c => c.chave) : base?.permissoes ?? []
+    const permissoes = base?.tudo ? s.catalogo.filter(c => !c.gestor_escolhe).map(c => c.chave) : base?.permissoes ?? []
     const novo = await gravar(supabase.from('perfis').insert({ sistema_id: s.id, nome: janela.nome.trim(), permissoes, cargo: temCargo ? base?.cargo ?? 'membro' : null }).select('id').single())
     if (novo) { setJanela(null); setSelId(novo.id) }
   }
@@ -125,7 +125,7 @@ function Perfis({ s, recarregar, setErro }) {
           {!sel.tudo && <BotaoIcone icone={Trash2} titulo="Excluir perfil" perigo aoClicar={() => setJanela({ tipo: 'excluir', para: '' })} />}
         </div>
         <p className="pequeno sutil">
-          {sel.tudo ? 'Este perfil tem todas as permissões do sistema, sempre.' : gente.map(u => u.nome.split(' ')[0]).join(', ') || 'Ninguém neste perfil.'}
+          {sel.tudo ? `Este perfil tem todas as permissões do sistema, sempre.${s.catalogo.some(c => c.gestor_escolhe) ? ' As desligadas só entram como exceção: quem tem este perfil já faz direto.' : ''}` : gente.map(u => u.nome.split(' ')[0]).join(', ') || 'Ninguém neste perfil.'}
         </p>
         {sel.cargo && (
           <div className="cargo-perfil">
@@ -142,7 +142,7 @@ function Perfis({ s, recarregar, setErro }) {
             <h4>{grupo}</h4>
             {itens.map(p => (
               <div key={p.chave} className="perm">
-                <Chave ligado={sel.tudo || sel.permissoes.includes(p.chave)} desabilitado={sel.tudo} aoMudar={v => alternar(p.chave, v)} titulo={p.rotulo} />
+                <Chave ligado={sel.tudo ? !p.gestor_escolhe : sel.permissoes.includes(p.chave)} desabilitado={sel.tudo} aoMudar={v => alternar(p.chave, v)} titulo={p.rotulo} />
                 <div><span>{p.rotulo}</span>{p.ajuda && <small>{p.ajuda}</small>}</div>
               </div>
             ))}
@@ -200,7 +200,7 @@ function Excecoes({ s, recarregar, setErro }) {
   const u = s.pessoas.find(x => x.id === uid)
   const perfilDe = x => s.perfis.find(p => p.id === x.perfil_id)
   const perfil = u && perfilDe(u)
-  const doPerfil = chave => perfil.tudo || perfil.permissoes.includes(chave)
+  const doPerfil = p => (perfil.tudo ? !p.gestor_escolhe : perfil.permissoes.includes(p.chave))
 
   async function mudar(permissao, efeito) {
     setErro('')
@@ -233,11 +233,11 @@ function Excecoes({ s, recarregar, setErro }) {
               <h4>{grupo}</h4>
               {itens.map(p => {
                 const ex = s.excecoes.find(e => e.pessoa_id === uid && e.permissao === p.chave)?.efeito ?? ''
-                const efetiva = ex === 'dar' || (ex !== 'retirar' && doPerfil(p.chave))
+                const efetiva = ex === 'dar' || (ex !== 'retirar' && doPerfil(p))
                 return (
                   <div key={p.chave} className={`perm ${ex ? 'com-excecao' : ''}`}>
                     <span className={`efetiva ${efetiva ? 'sim' : ''}`}>{efetiva ? '✓' : '—'}</span>
-                    <div><span>{p.rotulo}</span><small>Perfil: {doPerfil(p.chave) ? 'tem' : 'não tem'}</small></div>
+                    <div><span>{p.rotulo}</span><small>Perfil: {doPerfil(p) ? 'tem' : 'não tem'}</small></div>
                     <div className="segmentos mini-seg">
                       {Object.entries(EFEITOS).map(([k, v]) => (
                         <button type="button" key={k} className={ex === k ? 'ligado' : ''} onClick={() => ex !== k && mudar(p.chave, k)}>{v}</button>

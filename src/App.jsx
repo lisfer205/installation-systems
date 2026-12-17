@@ -38,6 +38,7 @@ export default function App() {
 const SISTEMAS = {
   atarefando: lazy(() => import('./atarefando')),
   orcai: lazy(() => import('./orcai')),
+  bora: lazy(() => import('./bora')),
 }
 
 const TELAS = [
