@@ -6,6 +6,9 @@ import { BotaoIcone } from './ui'
 import Configuracoes from './Configuracoes'
 import EnviarFeedback from './EnviarFeedback'
 
+// Sempre no canto de cima, à esquerda, antes do nome do sistema
+export const VoltarSistemas = () => <Link className="voltar-sistemas" to="/" title="Voltar aos sistemas" aria-label="Voltar aos sistemas"><LayoutGrid size={20} /></Link>
+
 // Barra de cima. telas: [{ caminho, nome }]. sistema: id do sistema aberto (vazio = site principal).
 // children = opções do sistema dentro de Configurações.
 export default function Topo({ marca, telas, sistema, children }) {
@@ -21,7 +24,7 @@ export default function Topo({ marca, telas, sistema, children }) {
   return (
     <>
       <header className="topo">
-        {sistema && <Link className="voltar-sistemas" to="/" title="Voltar aos sistemas" aria-label="Voltar aos sistemas"><LayoutGrid size={20} /></Link>}
+        {sistema && <VoltarSistemas />}
         <Link className="marca" to={sistema ? `/${sistema}` : '/'}>{marca}</Link>
         <nav ref={nav}>{telas.map(t => <NavLink key={t.caminho} to={t.caminho} end={t.caminho === '/'}>{t.nome}</NavLink>)}</nav>
         <span className="quem">

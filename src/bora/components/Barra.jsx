@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ChevronsLeft, ChevronsRight, EllipsisVertical, KeyRound, LayoutGrid, LogOut, MessageSquareWarning, RefreshCw, ShieldUser } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, EllipsisVertical, KeyRound, LogOut, MessageSquareWarning, RefreshCw, ShieldUser } from 'lucide-react'
 import { useAuth } from '../../comum/auth'
 import { useSistema } from '../../comum/sistema'
 import { BotaoIcone, Janela } from '../../comum/ui'
 import Configuracoes, { VERSAO } from '../../comum/Configuracoes'
 import EnviarFeedback from '../../comum/EnviarFeedback'
 import FormSenha from '../../comum/FormSenha'
+import { VoltarSistemas } from '../../comum/Topo'
 import { useBora } from '../lib/dados'
 
 const CHAVE = 'bora-barra'
@@ -51,21 +52,20 @@ export default function Barra({ secoes }) {
   return (
     <>
       <header className="faixa">
-        {!aberta && <><Link to="/bora" aria-label="Bora Instal"><Icone tamanho={32} /></Link><BotaoIcone icone={ChevronsRight} titulo="Abrir o menu" aoClicar={() => mudar(true)} tamanho={20} /></>}
+        {!aberta && <><VoltarSistemas /><Link to="/bora" aria-label="Bora Instal"><Icone tamanho={32} /></Link><BotaoIcone icone={ChevronsRight} titulo="Abrir o menu" aoClicar={() => mudar(true)} tamanho={20} /></>}
         <BotaoIcone className="mais" icone={EllipsisVertical} titulo="Tema e versão" aoClicar={() => setJanela('config')} tamanho={20} />
       </header>
       {aberta && (
         <>
           <div className="fundo-barra" onClick={() => setAberta(false)} />
           <aside className="barra-lateral">
-            <div className="logo"><Link to="/bora"><Icone tamanho={26} /> Bora Instal</Link><BotaoIcone icone={ChevronsLeft} titulo="Recolher o menu" aoClicar={() => mudar(false)} tamanho={20} /></div>
+            <div className="logo"><VoltarSistemas /><Link className="marca-bora" to="/bora"><Icone tamanho={26} /> Bora Instal</Link><BotaoIcone icone={ChevronsLeft} titulo="Recolher o menu" aoClicar={() => mudar(false)} tamanho={20} /></div>
             <nav aria-label="Telas">
               {secoes.map(([nome, itens]) => <div key={nome}><h6>{nome}</h6>{itens.map(item)}</div>)}
             </nav>
             <hr />
             <p className="pessoa-barra"><b>{pessoa.nome}</b><small>{perfil ?? (gestor && 'Gestor')}</small></p>
             <div className="botoes-barra">
-              <Link className="botao-barra com-icone" to="/"><LayoutGrid size={16} /> Outros sistemas</Link>
               {botao(KeyRound, 'Trocar minha senha', () => setJanela('senha'))}
               {botao(MessageSquareWarning, 'Enviar feedback', () => setJanela('feedback'))}
               {botao(RefreshCw, 'Recarregar dados', reler, { disabled: lendo })}
