@@ -101,8 +101,8 @@ function Extras({ e }) {
   )
 }
 
-// A borda mostra só o prazo (ou roxo, se Bloqueada); os faróis ficam nas bolinhas da última linha.
-export function CardDemanda({ e, responsavel, aoAbrir, children }) {
+// extra = no lugar do resumo da categoria e dos faróis. A borda mostra só o prazo (ou roxo, se Bloqueada); os faróis ficam nas bolinhas da última linha.
+export function CardDemanda({ e, responsavel, aoAbrir, extra, children }) {
   const { nomeDe, obraDe, camposDa, hoje } = useBora()
   const detalhe = textoPrazo(e)
   const corPrazo = { [ATRASADA]: 'vermelho', [BREVE]: 'amarelo' }[e.situacao]
@@ -119,7 +119,7 @@ export function CardDemanda({ e, responsavel, aoAbrir, children }) {
         {' · '}<span className={corAtualizacao && `forte texto-${corAtualizacao}`}>{textoAtualizacao(e)}</span>
       </span>
       {e.status === 'Bloqueada' && e.aguardando_quem && <span className="l3">⏳ Aguardando: {e.aguardando_quem}</span>}
-      {Boolean(temExtras) && <span className="l4"><Progresso etapas={e.etapas} /><Extras e={e} /></span>}
+      {extra ?? (Boolean(temExtras) && <span className="l4"><Progresso etapas={e.etapas} /><Extras e={e} /></span>)}
     </>
   )
   const cor = `cor-${e.status === 'Bloqueada' ? 'roxo' : COR_SITUACAO[e.situacao] ?? 'cinza'}`
@@ -131,13 +131,13 @@ export function CardDemanda({ e, responsavel, aoAbrir, children }) {
   )
 }
 
-export function TopoDemanda({ e }) {
+export function TopoDemanda({ e, semFarois }) {
   const { nomeDe, obraDe } = useBora()
   return (
     <div className="topo-demanda">
       <h3>{e.titulo} <span className="sutil">#{e.id}</span></h3>
       <p><Etiqueta texto={e.status} cor={COR_STATUS[e.status]} /> {obraDe(e.obra)} · 👤 {nomeDe(e.responsavel) || 'sem responsável'} · {e.prazo ? `prazo ${br(e.prazo)}` : 'sem prazo'} · {situacaoComIcone(e)} · {atualizacaoComIcone(e)}</p>
-      <p className="l4"><Extras e={e} /></p>
+      {!semFarois && <p className="l4"><Extras e={e} /></p>}
       {e.descricao && <p className="sutil pequeno quebra">{e.descricao}</p>}
     </div>
   )

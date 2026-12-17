@@ -179,6 +179,118 @@ await t('  … líder não decide cancelamento', L, `select bora.aprovar_sugesta
 await t('  … gestor decide', G, `select bora.aprovar_sugestao(3, 1)`)
 await t('  … cancelada', null, campo(1, 'status'), { igual: 'Cancelada' })
 
+// --- O que a tela recebe ao abrir
+await t('Painel recebe o total de sugestões pendentes', G, `select (bora.abrir() ->> 'sugestoes_pendentes')::int = (bora.abrir() -> 'sugestoes' @? '$[*] ? (@.situacao == "Pendente")')::int x`, { igual: true })
+await t('  … quem não vê o Painel não recebe', A, `select bora.abrir() -> 'sugestoes_pendentes' x`, { igual: null })
+await t('equipe vê os mapas dos outros na tela Mapas', A, `select count(*)::int from jsonb_array_elements(bora.abrir() -> 'demandas') d where d ->> 'categoria' <> 'Mapa' and d ->> 'responsavel' <> '${A}'`, { igual: 0 })
+await t('grupos por dentro: só para quem gerencia', L, `select bora.abrir() -> 'gestao_grupos' x`, { igual: null })
+
+// --- Faxina em lote
+await t('quem não pode aplicar em lote é barrado', L, `select bora.faxina('[]')`, { erro: 'ações em lote' })
+await t('gestor aplica: grava uma, aponta o conflito da outra', G, `select bora.faxina(${j([{ id: 2, versao: await versao('demandas', 2), alteracoes: { prazo: '2027-01-15', revisao: '' } }, { id: 3, versao: 0, alteracoes: { revisao: '' } }])}) - 'erros'`, { igual: { gravadas: [2], conflitos: [3] } })
+
+// --- Parâmetros e categorias
+const PARAM = { limite_por_pessoa: 10, dias_vence_em_breve: 3, dias_alerta_amarelo: 4, dias_alerta_vermelho: 7 }
+await t('líder não altera parâmetros', L, `select bora.salvar_parametros(${j(PARAM)})`, { erro: 'não pode alterar os parâmetros' })
+await t('parâmetro zero é recusado', G, `select bora.salvar_parametros(${j({ ...PARAM, limite_por_pessoa: 0 })})`, { erro: 'maiores que zero' })
+await t('parâmetro que faltou é recusado', G, `select bora.salvar_parametros('{"limite_por_pessoa": 5}')`, { erro: 'maiores que zero' })
+await t('amarelo depois do vermelho é recusado', G, `select bora.salvar_parametros(${j({ ...PARAM, dias_alerta_amarelo: 7 })})`, { erro: 'amarelo precisa vir antes' })
+await t('gestor altera', G, `select bora.salvar_parametros(${j(PARAM)})`)
+await t('  … e vale', null, `select valor from bora.config where chave = 'limite_por_pessoa'`, { igual: 10 })
+const cats = async () => (await db.query(`select array(select nome from bora.categorias where ativa order by ordem) c`)).rows[0].c
+const catsAntes = await cats()
+const lista = l => `array[${l.map(x => `'${x}'`).join(',')}]`
+await t('equipe não edita a lista', A, `select bora.salvar_categorias(array['X'])`, { erro: 'não pode editar as listas' })
+await t('lista vazia é recusada', G, `select bora.salvar_categorias(array[' ', ''])`, { erro: 'não pode ficar vazia' })
+await t('nova categoria, sem repetir, uma fora da lista', G, `select bora.salvar_categorias(${lista([...catsAntes.filter(c => c !== 'Orçamento' && c !== 'Estudos'), ' Vistoria ', 'vistoria', ''])})`)
+await t('  … a nova entra no fim, uma vez', null, `select string_agg(nome, '|' order by ordem) like '%|Vistoria' and count(*) = ${catsAntes.length - 1} x from bora.categorias where ativa`, { igual: true })
+await t('  … a usada sai das telas, mas continua nas demandas', null, `select (select ativa from bora.categorias where nome = 'Orçamento')::text || ' ' || (select categoria from bora.demandas where id = 3) x`, { igual: 'false Orçamento' })
+await t('  … a que ninguém usa é apagada', null, `select count(*)::int from bora.categorias where nome = 'Estudos'`, { igual: 0 })
+await t('mudar só maiúscula acompanha nas demandas', G, `select bora.salvar_categorias(${lista(catsAntes.map(c => (c === 'Orçamento' ? 'ORÇAMENTO' : c)))})`)
+await t('  … acompanhou', null, `select (select categoria from bora.demandas where id = 3) || ' ' || (select categoria from bora.campos_categoria where id = 'orc_etapas') x`, { igual: 'ORÇAMENTO ORÇAMENTO' })
+await t('volta como era', G, `select bora.salvar_categorias(${lista(catsAntes)})`)
+await t('  … igual', null, `select ${lista(catsAntes)} = array(select nome from bora.categorias where ativa order by ordem) x`, { igual: true })
+
+// --- Campos das categorias
+const campoNovo = (mais = {}) => ({ id: '', categoria: 'Pedidos', rotulo: 'Nº do pedido', tipo: 'texto', opcoes: [], condicoes: [], efeito: 'bloquear', obrigatorio: '', farol: null, ajuda: '', protegido: false, ...mais })
+const salvarCampo = c => `select bora.salvar_campo(${j(c)})`
+const entrega = { rotulo: 'Entrega', tipo: 'data', farol: { nome: 'Entrega', ate: 'conclusao', amarelo: -3, vermelho: 0 } }
+await t('líder não configura campos', L, salvarCampo(campoNovo()), { erro: 'não pode configurar os campos' })
+await t('campo novo ganha um código a partir do nome', G, salvarCampo(campoNovo({ obrigatorio: 'Concluída', ajuda: 'Como no Sienge' })), { igual: 'pedidos_n_do_pedido' })
+await t('  … já no fim da ordem', null, `select ordem || ' ' || ativo || ' ' || sistema x from bora.campos_categoria where id = 'pedidos_n_do_pedido'`, { igual: '1 true false' })
+await t('nome repetido na categoria', G, salvarCampo(campoNovo({ rotulo: 'nº DO PEDIDO' })), { erro: 'Já existe um campo' })
+await t('sem nome', G, salvarCampo(campoNovo({ rotulo: '  ' })), { erro: 'Informe o nome do campo' })
+await t('categoria que não existe', G, salvarCampo(campoNovo({ categoria: 'Nada' })), { erro: 'Escolha a categoria' })
+await t('tipo inválido', G, salvarCampo(campoNovo({ rotulo: 'A', tipo: 'foto' })), { erro: 'Tipo de campo inválido' })
+await t('lista sem opções', G, salvarCampo(campoNovo({ rotulo: 'A', tipo: 'lista', opcoes: [' '] })), { erro: 'pelo menos uma opção' })
+await t('opções repetidas', G, salvarCampo(campoNovo({ rotulo: 'A', tipo: 'lista', opcoes: ['x', 'x '] })), { erro: 'opções repetidas' })
+await t('segunda lista de etapas na mesma categoria', G, salvarCampo(campoNovo({ categoria: 'Orçamento', rotulo: 'A', tipo: 'checklist', opcoes: ['x'] })), { erro: 'já tem etapas padrão' })
+await t('condição para campo de outra categoria', G, salvarCampo(campoNovo({ rotulo: 'A', condicoes: [{ campo: 'mapa_tipo', operador: 'preenchido' }] })), { erro: 'outro campo da mesma categoria' })
+await t('condição sem valor', G, salvarCampo(campoNovo({ rotulo: 'A', condicoes: [{ campo: 'pedidos_n_do_pedido', operador: 'igual', valor: '' }] })), { erro: 'Na condição sobre Nº do pedido, informe o valor' })
+await t('etapas padrão não servem de condição', G, salvarCampo(campoNovo({ categoria: 'Orçamento', rotulo: 'A', condicoes: [{ campo: 'orc_etapas', operador: 'preenchido' }] })), { erro: 'não podem ser usadas como condição' })
+await t('farol em campo de texto', G, salvarCampo(campoNovo({ ...entrega, rotulo: 'A', tipo: 'texto' })), { erro: 'Farol só existe' })
+await t('farol com amarelo depois do vermelho', G, salvarCampo(campoNovo({ ...entrega, farol: { nome: 'E', ate: 'conclusao', amarelo: 3, vermelho: 3 } })), { erro: 'amarelo precisa vir antes' })
+await t('farol sem nome', G, salvarCampo(campoNovo({ ...entrega, farol: { nome: '', ate: 'conclusao', amarelo: 1, vermelho: 3 } })), { erro: 'nome curto ao farol' })
+await t('farol que termina em campo de outra categoria', G, salvarCampo(campoNovo({ ...entrega, farol: { nome: 'E', ate: 'mapa_tipo', amarelo: 1, vermelho: 3 } })), { erro: 'precisa terminar na conclusão' })
+await t('data com condição e farol', G, salvarCampo(campoNovo({ ...entrega, condicoes: [{ campo: 'pedidos_n_do_pedido', operador: 'preenchido', valor: 'lixo' }, { campo: 'data_inicio', operador: 'preenchido' }], efeito: 'esconder' })), { igual: 'pedidos_entrega' })
+await t('  … gravada', null, `select efeito || ' ' || (condicoes -> 0 ->> 'valor') || ' ' || (farol ->> 'amarelo') x from bora.campos_categoria where id = 'pedidos_entrega'`, { igual: 'esconder  -3' })
+await t('ciclo entre campos', G, salvarCampo(campoNovo({ id: 'pedidos_n_do_pedido', condicoes: [{ campo: 'pedidos_entrega', operador: 'preenchido' }] })), { erro: 'criam um ciclo' })
+await t('arquivar campo de que outro depende', G, `select bora.arquivar_campo('pedidos_n_do_pedido', true)`, { erro: 'Antes, tire .* de: Entrega' })
+await t('arquivar campo da tela Mapas', G, `select bora.arquivar_campo('mapa_tipo', true)`, { erro: 'usado pela tela Mapas e não pode' })
+await t('mudar o tipo de campo da tela Mapas', G, salvarCampo(campoNovo({ id: 'mapa_tipo', rotulo: 'Tipo do mapa' })), { erro: 'o tipo não pode mudar' })
+await t('mudar o tipo de campo já preenchido', G, salvarCampo(campoNovo({ id: 'orc_entrega', rotulo: 'Entrega ao cliente' })), { erro: 'Já há demandas com' })
+await t('sobe na ordem', G, `select bora.mover_campo('pedidos_entrega', -1)`)
+await t('  … trocou de lugar', null, `select string_agg(id, ',' order by ordem) x from bora.campos_categoria where categoria = 'Pedidos'`, { igual: 'pedidos_entrega,pedidos_n_do_pedido' })
+await t('subir o primeiro não faz nada', G, `select bora.mover_campo('pedidos_entrega', -1)`)
+await t('  … mesma ordem', null, `select string_agg(id, ',' order by ordem) x from bora.campos_categoria where categoria = 'Pedidos'`, { igual: 'pedidos_entrega,pedidos_n_do_pedido' })
+await t('editar não muda categoria, ordem nem "vários valores"', G, salvarCampo(campoNovo({ id: 'mapa_id_frequenza', rotulo: 'ID do mapa', tipo: 'numero', condicoes: [{ campo: 'mapa_plataforma', operador: 'igual', valor: 'Frequenza' }], efeito: 'esconder', obrigatorio: 'Concluída' })))
+await t('  … preservados', null, `select categoria || ordem || multiplo || sistema || rotulo x from bora.campos_categoria where id = 'mapa_id_frequenza'`, { igual: 'Mapa3truetrueID do mapa' })
+await t('arquivar', G, `select bora.arquivar_campo('pedidos_entrega', true)`)
+await t('  … e reativar', G, `select bora.arquivar_campo('pedidos_entrega', false)`)
+await t('  … ativo', null, `select ativo from bora.campos_categoria where id = 'pedidos_entrega'`, { igual: true })
+
+// --- Grupos
+const grupo = (n, nome, lideres, membros) => `select bora.salvar_grupo(${n}, '${nome}', array[${lideres.map(x => `'${x}'`)}]::uuid[], array[${membros.map(x => `'${x}'`)}]::uuid[])`
+await t('líder não mexe nos grupos', L, `select bora.criar_grupo('Outro')`, { erro: 'Só o gestor' })
+await t('gestor cria grupo', G, `select bora.criar_grupo('  Obras   novas ')`, { igual: 2 })
+await t('nome repetido', G, `select bora.criar_grupo('obras novas')`, { erro: 'Já existe um grupo' })
+await t('pessoa que já está em outro grupo', G, grupo(2, 'Obras novas', [], [A]), { erro: 'Ana \\(está em Orçamento\\)' })
+await t('líder e pessoas', G, grupo(2, 'Suprimentos', [B, G], [B]))
+await t('  … com o histórico', null, `select string_agg(campo || ':' || antes || depois, '; ' order by id) x from bora.historico where demanda_id is null`, { igual: 'grupo criado:Obras novas; grupo renomeado:Obras novasSuprimentos; líderes do grupo Suprimentos:+ Beto; líderes do grupo Suprimentos:+ Gil; membros do grupo Suprimentos:+ Beto' })
+await t('gestor vê líderes, pessoas e quem não tem permissão de líder', G, `select jsonb_path_query_first(bora.abrir(), '$.gestao_grupos.pessoas[*] ? (@.nome == "Beto")') - 'id'`, { igual: { nome: 'Beto', ativo: true, lidera: false, perfil: 'Equipe' } })
+await t('tirar do grupo', G, grupo(2, 'Suprimentos', [G], []))
+await t('  … saiu', null, `select count(*)::int from bora.grupo_pessoas where grupo_id = 2`, { igual: 0 })
+await t('excluir grupo', G, `select bora.excluir_grupo(2)`)
+await t('excluir de novo', G, `select bora.excluir_grupo(2)`, { erro: 'Grupo não encontrado' })
+
+// --- Minhas anotações
+const nota = (mais = {}) => ({ id: 'nota0001', base_rev: 0, rev: 1, titulo: 'Ligar', conteudo: '<p>para o <b>fornecedor</b></p>', cor: 'amarelo', caderno: '', fixada: false, lixeira: false, ...mais })
+const salvarNotas = (...n) => `select bora.salvar_anotacoes(${j(n)})`
+await t('cria caderno', A, `select bora.salvar_caderno('{"id": "cad00001", "nome": " Obra  1 ", "cor": "verde"}')`, { igual: 'cad00001' })
+await t('caderno com nome repetido', A, `select bora.salvar_caderno('{"id": "cad00002", "nome": "obra 1"}')`, { erro: 'já tem um caderno' })
+await t('cria anotação no caderno; a vazia não é guardada', A, salvarNotas(nota({ caderno: 'cad00001' }), nota({ id: 'nota0002', titulo: ' ', conteudo: '<p>&nbsp;<br></p>' })), { igual: { gravadas: ['nota0001', 'nota0002'], conflitos: {}, recusadas: {} } })
+await t('  … só uma', A, `select jsonb_array_length(bora.minhas_anotacoes() -> 'notas')`, { igual: 1 })
+await t('ninguém vê as dos outros, nem o gestor', G, `select bora.minhas_anotacoes()`, { igual: { notas: [], cadernos: [] } })
+await t('  … nem lendo a tabela', G, `select * from bora.anotacoes`, { erro: 'permission denied' })
+await t('  … nem usando o mesmo código: vira outra anotação, dele', G, salvarNotas(nota({ titulo: 'Do gestor', caderno: 'cad00001' })))
+await t('  … a da Ana continua igual', A, `select bora.minhas_anotacoes() #>> '{notas,0,titulo}' x`, { igual: 'Ligar' })
+await t('  … e a do gestor ficou sem o caderno dela', G, `select bora.minhas_anotacoes() #>> '{notas,0,caderno}' x`, { igual: '' })
+await t('edita', A, salvarNotas(nota({ base_rev: 1, rev: 2, titulo: 'Ligar hoje', caderno: 'cad00001' })))
+await t('pedido repetido não duplica', A, salvarNotas(nota({ base_rev: 1, rev: 2, titulo: 'Ligar hoje', caderno: 'cad00001' })), { igual: { gravadas: ['nota0001'], conflitos: {}, recusadas: {} } })
+await t('outro aparelho mudou: vira cópia', A, salvarNotas(nota({ base_rev: 1, rev: 2, titulo: 'Ligar amanhã' })), { check: r => Object.keys(r[0].salvar_anotacoes.conflitos).length === 1 })
+await t('  … as duas versões existem', A, `select string_agg(n ->> 'titulo', '|' order by n ->> 'titulo') x from jsonb_array_elements(bora.minhas_anotacoes() -> 'notas') n`, { igual: 'Ligar amanhã (cópia)|Ligar hoje' })
+await t('grande demais: recusada sem impedir as outras', A, salvarNotas(nota({ id: 'nota0003', conteudo: 'x'.repeat(40001) }), nota({ id: 'nota0004' })), { check: r => /grande demais/.test(r[0].salvar_anotacoes.recusadas.nota0003) && r[0].salvar_anotacoes.gravadas[0] === 'nota0004' })
+await t('excluir de vez só o que está na lixeira', A, `select bora.excluir_anotacoes(array['nota0001', 'nota0004'])`, { igual: 0 })
+await t('vai para a lixeira', A, salvarNotas(nota({ id: 'nota0004', base_rev: 1, rev: 2, lixeira: true })))
+await t('  … e sai de vez', A, `select bora.excluir_anotacoes(array['nota0001', 'nota0004'])`, { igual: 1 })
+await t('excluir caderno deixa as anotações soltas', A, `select bora.excluir_caderno('cad00001')`, { igual: 1 })
+await t('  … sem caderno e com versão nova', A, `select string_agg(n ->> 'caderno' || (n ->> 'rev'), '|' order by n ->> 'id') x from jsonb_array_elements(bora.minhas_anotacoes() -> 'notas') n where n ->> 'id' = 'nota0001'`, { igual: '3' })
+await t('visitante não chama nada', null, `select count(*)::int from pg_proc where pronamespace = 'bora'::regnamespace and has_function_privilege('anon', oid, 'execute')`, { igual: 0 })
+await t('o site só alcança as funções liberadas', null, `select count(*)::int from pg_proc where pronamespace = 'bora'::regnamespace and has_function_privilege('authenticated', oid, 'execute') and not prosecdef`, { igual: 0 })
+// a API do Supabase recusa update e delete sem where; aqui no teste passariam
+await t('nenhuma função, de nenhum sistema, muda uma tabela inteira sem where', null, String.raw`select coalesce(string_agg(distinct p.proname, ', '), '') from pg_proc p, regexp_matches(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '(?:^|[\s(;])((?:update\s+[\w.]+(?:\s+\w+)?\s+set|delete\s+from)\s[^;]*)', 'gi') m
+  where p.pronamespace in (select oid from pg_namespace where nspname in ('central', 'atarefando', 'orcai', 'bora')) and m[1] !~* '\mwhere\M' and m[1] !~* 'on conflict'`, { igual: '' })
+
 // --- Tirar o acesso vale na hora
 await db.exec(`delete from central.acessos where pessoa_id = '${B}'`)
 await t('sem acesso, não grava mais', B, await salvar(2, { status: 'Em Revisão' }), { erro: 'não tem acesso' })

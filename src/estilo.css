@@ -321,6 +321,7 @@ a.sistema:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .linha-acesso select { width: 55%; }
 .topo nav { overflow-x: auto; scrollbar-width: none; }
 .topo nav a { white-space: nowrap; }
+.topo nav:has(a:nth-child(9)) a { padding: .35rem .5rem; font-size: .95rem; }
 @media (max-width: 700px) {
   .grade-sistemas { grid-template-columns: 1fr; }
   /* celular: marca e botões numa linha, menu (que rola de lado) na outra */

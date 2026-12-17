@@ -119,3 +119,93 @@ main.bora { max-width: 1100px; }
   .bora .modos { width: 100%; }
   .bora .modos button { padding: .3rem .5rem; }
 }
+
+/* mapas */
+main.bora:has(.anot) { max-width: 1560px; }
+.bora .atalhos { gap: .4rem; margin-bottom: .6rem; }
+.bora .atalhos .chip { min-height: 34px; padding: .2rem .8rem; font-size: .88rem; }
+.bora .filtros-mapas { margin: .7rem 0; padding: .6rem .9rem; }
+.bora .filtros-mapas .modos { margin: 0; }
+.bora .cards.dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .9rem; align-items: start; }
+.bora .sinais { margin-bottom: .8rem; line-height: 1.6; }
+.bora .grade-mapas td span { white-space: nowrap; margin-right: .5rem; }
+
+/* painel */
+.bora .indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin: .3rem 0 1.2rem; }
+.bora .indicador { display: flex; gap: .7rem; align-items: flex-start; min-width: 0; padding: .8rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); }
+.bora .indicador.quente { border-left: 4px solid var(--c); }
+.bora .indicador > div { min-width: 0; flex: 1; }
+.bora .icone-ind { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.bora .indicador .rotulo, .bora .indicador small { display: block; color: var(--sutil); font-size: .82rem; line-height: 1.2; }
+.bora .indicador small { font-size: .76rem; margin-top: .15rem; }
+.bora .indicador b { display: block; font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+.bora .medidor { display: block; height: 6px; border-radius: 99px; margin: .2rem 0 .3rem; background: color-mix(in srgb, var(--c) 20%, transparent); }
+.bora .medidor span { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.bora .legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .85rem; margin-bottom: .7rem; }
+.bora .legenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+.bora .legenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.bora .pessoas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.bora button.pessoa { display: flex; flex-direction: column; align-items: stretch; gap: .55rem; text-align: left; font-weight: 400; padding: .8rem .9rem; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 12px; }
+.bora button.pessoa:hover { filter: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+.bora button.pessoa.escolhida { border-color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); background: var(--azul-claro); }
+.bora .topo-pessoa { display: flex; align-items: center; gap: .6rem; line-height: 1.2; }
+.bora .topo-pessoa small { display: block; color: var(--sutil); font-size: .76rem; }
+.bora .avatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font-weight: 600; font-size: .85rem; background: color-mix(in srgb, var(--azul) 18%, transparent); }
+.bora .quantas { display: flex; align-items: baseline; gap: .35rem; color: var(--sutil); }
+.bora .quantas b { font-size: 1.6rem; line-height: 1; color: var(--texto); }
+.bora .acima { margin-left: auto; align-self: center; font-size: .74rem; font-weight: 600; color: #fff; background: #d93025; border-radius: 99px; padding: .1rem .55rem; }
+.bora .pessoa .pilha { height: 8px; }
+.bora .pessoa .legenda { margin: 0; gap: .2rem .8rem; font-size: .82rem; }
+.bora .duas-colunas.largas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 1rem 2rem; margin-top: 1.2rem; }
+.bora .duas-colunas.largas > section { min-width: 0; }
+.bora .card.atencao { margin-bottom: .5rem; padding: .5rem .8rem; }
+.bora .card.atencao b { font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+.bora .card.atencao small { display: block; color: var(--sutil); }
+.bora .motivos { display: flex !important; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
+.bora .motivos span { font-size: .78rem; padding: .05rem .55rem; border-radius: 99px; background: color-mix(in srgb, var(--texto) 9%, transparent); }
+
+/* gráficos: um pedaço por faixa ou estado, com 2px entre eles; a cor sempre vem com o nome na legenda e na dica */
+.bora .cor-bi1 { --c: #86b6ef; } .bora .cor-bi2 { --c: #2a78d6; } .bora .cor-bi3 { --c: #104281; }
+:root[data-tema='escuro'] .bora .cor-bi1 { --c: #184f95; } :root[data-tema='escuro'] .bora .cor-bi2 { --c: #3987e5; } :root[data-tema='escuro'] .bora .cor-bi3 { --c: #9ec5f4; }
+.bora .pilha { display: flex; gap: 2px; border-radius: 0 4px 4px 0; overflow: hidden; }
+.bora .pedaco { flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--c); }
+.bora .pedaco.apagado { opacity: .3; }
+.bora button.pedaco:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+.bora .barras { margin-bottom: 1.2rem; }
+.bora .barra-linha { display: grid; grid-template-columns: 150px calc((100% - 150px - 3.5rem) * var(--parte)) auto; align-items: center; justify-content: start; gap: 0 .6rem; min-height: 30px; font-size: .9rem; }
+.bora .barra-linha .nome { text-align: right; color: var(--sutil); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bora .barra-linha .pilha { height: 20px; }
+.bora .barra-linha b, .bora .area-coluna b { font-weight: 600; font-size: .88rem; }
+.bora .colunas { display: flex; overflow-x: auto; padding-top: 1.1rem; border-bottom: 0; }
+.bora .colunas > div { position: relative; flex: 1 0 34px; min-width: 34px; display: flex; flex-direction: column; align-items: center; }
+.bora .area-coluna { height: 240px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-bottom: 1px solid var(--borda); }
+.bora .colunas .pilha { flex-direction: column-reverse; width: 22px; border-radius: 4px 4px 0 0; }
+.bora .colunas .nome { font-size: .76rem; color: var(--sutil); white-space: nowrap; margin-top: .25rem; }
+.bora .colunas > div:last-child { margin-left: .6rem; flex-basis: 60px; }
+.bora .mes-atual .area-coluna { background: linear-gradient(var(--sutil), var(--sutil)) left / 1px 100% no-repeat; }
+.bora .mes-atual .nome { color: var(--texto); font-weight: 600; }
+.bora .marca { position: absolute; top: -1.1rem; left: 0; white-space: nowrap; color: var(--sutil); font-size: .74rem; }
+.bora .dica-grafico { position: fixed; z-index: 40; transform: translate(-50%, calc(-100% - 8px)); max-width: 220px; padding: .3rem .6rem; border-radius: 8px; font-size: .82rem; background: var(--texto); color: var(--cartao); pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.bora .medidas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin-bottom: .8rem; }
+.bora .medidas > div { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: .6rem .8rem; }
+.bora .medidas span { display: block; color: var(--sutil); font-size: .85rem; }
+.bora .medidas b { font-size: 1.5rem; font-weight: 600; }
+
+/* faxina e configurações */
+.bora .titulo-faxina { min-width: 200px; }
+.bora .obs-faxina { min-width: 260px; }
+.bora .campo-config { display: flex; justify-content: space-between; gap: .8rem; margin-bottom: .6rem; padding: .7rem .9rem; }
+.bora .campo-config small { display: block; color: var(--sutil); margin-top: .2rem; }
+.bora .campo-config > span { flex: none; display: inline-flex; align-items: flex-start; }
+.bora .formulario .chave { white-space: normal; text-align: left; }
+
+@media (max-width: 700px) {
+  .bora .cards.dois, .bora .pessoas { grid-template-columns: minmax(0, 1fr); }
+  .bora .indicadores, .bora .medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .bora .indicador { padding: .6rem; gap: .5rem; }
+  .bora .campo-config { flex-direction: column; }
+  .bora .barra-linha { grid-template-columns: 110px calc((100% - 110px - 3rem) * var(--parte, 1)) auto; }
+}
+.bora label.check input { flex: none; min-width: 0; }
+.bora form.cartao > p:first-child { margin-top: 0; }
+.bora .colunas { margin-bottom: 1rem; }

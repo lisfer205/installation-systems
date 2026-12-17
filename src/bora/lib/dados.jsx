@@ -3,7 +3,7 @@ import { supabase as site, msgErro } from '../../comum/supabase'
 import { useSistema } from '../../comum/sistema'
 import { enriquecer } from './regras'
 
-const area = site?.schema('bora')
+export const area = site?.schema('bora')
 const Ctx = createContext(null)
 export const useBora = () => useContext(Ctx)
 
@@ -74,6 +74,7 @@ export function DadosProvider({ children }) {
       limite: bruto.config.limite_por_pessoa,
       responsaveis: bruto.pessoas.filter(p => p.responsavel),
       opcoesObra: [...bruto.obras.filter(o => o.ativa), { id: 'geral', nome: 'Geral' }],
+      categoriaMapas: bruto.campos.find(c => c.id === 'mapa_tipo')?.categoria ?? 'Mapa',     // acompanha se a categoria for renomeada
       campoDe: id => bruto.campos.find(c => c.id === id),
       etapasPadrao: categoria => camposDa(categoria).find(c => c.tipo === 'checklist')?.opcoes ?? [],
       meusGrupos: bruto.grupos.filter(g => g.lidero).map(g => g.nome).join(', ') || '—',

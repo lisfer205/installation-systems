@@ -272,3 +272,145 @@ export function linhaResumo(campos, e) {
     .map(c => (c.tipo === 'numero' ? separar(e[c.id]).map(v => `#${v}`).join(' ') : e[c.id])).slice(0, 4).join(' · ')
 }
 export const etapasFeitas = e => (e.etapas ?? []).filter(x => x.feito).length
+
+// ---------------------------------------------------------------- campos: textos da configuração
+export const TIPOS = {
+  texto: 'Texto', numero: 'Número (só algarismos)', data: 'Data', lista: 'Lista de opções', sim_nao: 'Sim ou não', fornecedores: 'Tabela de fornecedores', checklist: 'Etapas padrão da demanda',
+}
+export const OPERADORES = { preenchido: 'está preenchido', vazio: 'está vazio', igual: 'é igual a', diferente: 'é diferente de' }
+export const COM_VALOR = ['igual', 'diferente']
+export const DATAS_INICIO = ['data_inicio_prevista', 'data_inicio']     // datas da demanda que servem de condição e de fim de farol
+export const rotuloCampo = rotuloDe
+
+export function textoDiasFarol(dias) {
+  if (dias === 0) return 'no dia'
+  return dias < 0 ? `${-dias} dia${dias < -1 ? 's' : ''} antes` : `${dias} dia${dias > 1 ? 's' : ''} depois`
+}
+const textoObrigatorio = c => {
+  const oque = c.tipo === 'checklist' ? 'todas as etapas feitas' : 'obrigatório'
+  return c.obrigatorio === 'Concluída' ? `${oque} para concluir` : `${oque} a partir de ${c.obrigatorio}`
+}
+// a regra de um campo em uma frase, na lista de Configurações
+export function regrasDoCampo(c, irmaos) {
+  const partes = []
+  if (c.protegido) partes.push('protegido (só quem altera o prazo muda direto; os outros sugerem)')
+  if (c.condicoes.length) {
+    const texto = c.condicoes.map(x => `${rotuloDe(x.campo, irmaos)} ${OPERADORES[x.operador]}${COM_VALOR.includes(x.operador) ? ` ${x.valor}` : ''}`).join(' e ')
+    partes.push(`só vale quando ${texto} (senão ${c.efeito === 'esconder' ? 'esconde' : 'bloqueia'})`)
+  }
+  if (c.obrigatorio) partes.push(textoObrigatorio(c))
+  if (c.farol) {
+    const fim = c.tipo === 'fornecedores' ? 'cada fornecedor até ser recebido' : c.farol.ate === 'conclusao' ? 'até concluir' : `até preencher ${rotuloDe(c.farol.ate, irmaos)}`
+    partes.push(`farol “${c.farol.nome}” (${fim}): 🟡 ${textoDiasFarol(c.farol.amarelo)}, 🔴 ${textoDiasFarol(c.farol.vermelho)}`)
+  }
+  return partes.join('; ')
+}
+
+// ---------------------------------------------------------------- Mapas
+// o farol do prazo, o do início previsto e os dos campos
+export function sinaisMapa(campos, e, hoje) {
+  const corPrazo = e.aberta && { [ATRASADA]: 'vermelho', [BREVE]: 'amarelo', [NO_PRAZO]: 'verde' }[e.situacao]
+  return [...(corPrazo ? [{ nome: 'Prazo', cor: corPrazo, texto: `${br(e.prazo)} (${textoPrazo(e)})` }] : []), ...farois(campos, e, hoje)]
+}
+export const piorCor = sinais => sinais.reduce((pior, s) => (pior === null || GRAVIDADE[s.cor] > GRAVIDADE[pior] ? s.cor : pior), null)
+export const aguardandoFornecedor = e => (e.mapa_fornecedores || []).some(r => r.solicitado && !r.recebido)
+
+// ---------------------------------------------------------------- Faxina: vencidas há mais de 30 dias, sem prazo ou para revisão
+export function motivosFaxina(e) {
+  const motivos = []
+  if (e.aberta && e.situacao === ATRASADA && -e.dias_para_entrega > 30) motivos.push(`vencida há ${-e.dias_para_entrega} dias`)
+  if (e.aberta && e.situacao === SEM_PRAZO) motivos.push('sem prazo')
+  if (e.revisao) motivos.push(e.revisao)
+  return motivos
+}
+
+// ---------------------------------------------------------------- Painel
+// Faixas de uma demanda aberta, da pior para a melhor. Bloqueada fica à parte mesmo vencida: depende de terceiros.
+export const FAIXAS = [ATRASADA, 'Bloqueada', BREVE, NO_PRAZO, SEM_PRAZO]
+export const COR_FAIXA = { [ATRASADA]: 'vermelho', Bloqueada: 'roxo', [BREVE]: 'amarelo', [NO_PRAZO]: 'verde', [SEM_PRAZO]: 'cinza' }
+export const faixa = e => (e.status === 'Bloqueada' ? 'Bloqueada' : e.situacao)
+const TEXTO_FAIXA = { [ATRASADA]: ['atrasada', 'atrasadas'], Bloqueada: ['bloqueada', 'bloqueadas'], [BREVE]: ['vence em breve', 'vencem em breve'] }
+export const textoFaixa = (f, n) => `${n} ${(TEXTO_FAIXA[f] ?? [f.toLowerCase(), f.toLowerCase()])[n === 1 ? 0 : 1]}`
+
+export function indicadores(demandas, hoje) {
+  const abertas = demandas.filter(e => e.aberta)
+  const concluidas = demandas.filter(e => e.status === 'Concluída')
+  const avaliadas = concluidas.filter(e => e.situacao !== 'Entregue')
+  const n = teste => abertas.filter(teste).length
+  return {
+    abertas: abertas.length, atrasadas: n(e => e.situacao === ATRASADA), bloqueadas: n(e => e.status === 'Bloqueada'), sem_atualizar: n(e => e.sem_atualizar),
+    nunca_atualizadas: n(e => e.nivel === 'nunca'), sem_prazo: n(e => e.situacao === SEM_PRAZO), vence_em_breve: n(e => e.situacao === BREVE),
+    concluidas_mes: concluidas.filter(e => (e.data_conclusao || '').slice(0, 7) === hoje.slice(0, 7)).length,
+    pct_no_prazo: avaliadas.length ? avaliadas.filter(e => e.situacao === 'Entregue no prazo').length / avaliadas.length : null,
+    base_pct_no_prazo: avaliadas.length,
+  }
+}
+
+// uma linha por pessoa (ids; '' = sem responsável). Bloqueadas têm coluna própria e não entram em "atrasadas".
+export function porPessoa(demandas, ids, limite) {
+  const todos = [...new Set([...ids, ...demandas.filter(e => e.aberta).map(e => e.responsavel || '')])]
+  return todos.map(id => {
+    const dela = demandas.filter(e => (e.responsavel || '') === id)
+    const abertas = dela.filter(e => e.aberta)
+    return {
+      id, abertas: abertas.length, bloqueadas: abertas.filter(e => e.status === 'Bloqueada').length, atrasadas: abertas.filter(e => faixa(e) === ATRASADA).length,
+      sem_atualizar: abertas.filter(e => e.sem_atualizar).length, acima_do_limite: abertas.length > limite,
+      ultima_atualizacao: dela.map(e => e.ultima_atualizacao || '').sort().at(-1) ?? '',
+      faixas: Object.fromEntries(FAIXAS.map(f => [f, abertas.filter(e => faixa(e) === f).length])),
+    }
+  })
+}
+
+export function pontuacaoAtencao(e) {
+  if (!e.aberta) return 0
+  return (PESO[e.prioridade] ?? 0)
+    + (e.situacao === ATRASADA ? 100 + Math.min(-e.dias_para_entrega, 60) : e.situacao === BREVE ? 40 : e.situacao === SEM_PRAZO ? 20 : 0)
+    + ({ vermelho: 30, nunca: 30, amarelo: 10 }[e.nivel] ?? 0)
+}
+export const precisaDeAtencao = (demandas, n) => demandas.filter(e => pontuacaoAtencao(e) > 0).sort((a, b) => pontuacaoAtencao(b) - pontuacaoAtencao(a)).slice(0, n)
+export function motivosAtencao(e) {
+  const partes = []
+  if (e.situacao === ATRASADA) partes.push(`atrasada ${-e.dias_para_entrega} d`)
+  else if (e.situacao === BREVE || e.situacao === SEM_PRAZO) partes.push(e.situacao.toLowerCase())
+  if (e.status === 'Bloqueada') partes.push(`bloqueada: ${e.aguardando_quem || '?'}`)
+  if (e.nivel === 'nunca') partes.push('nunca atualizada')
+  else if (e.nivel !== 'ok') partes.push(`sem atualizar há ${e.dias_sem_atualizar} d`)
+  if (e.prioridade === 'Urgente' || e.prioridade === 'Alta') partes.push(e.prioridade.toLowerCase())
+  return partes
+}
+
+// ---------------------------------------------------------------- B.I. dos mapas (canceladas ficam de fora)
+export const ESTADOS = ['Não iniciado', 'Em andamento', 'Executado']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+export const rotuloMes = d => `${MESES[+d.slice(5, 7) - 1]}/${d.slice(2, 4)}`
+
+export const linhasBi = (mapas, obraDe, nomeDe) => mapas.filter(e => e.status !== 'Cancelada').map(e => ({
+  id: e.id, titulo: e.titulo, obra: obraDe(e.obra), disciplina: e.mapa_disciplina || '(sem disciplina)', tipo: e.mapa_tipo || '(sem tipo)',
+  responsavel: nomeDe(e.responsavel) || '(sem responsável)', status: e.status,
+  estado: e.status === 'Concluída' ? 'Executado' : e.status === 'Não Iniciada' ? 'Não iniciado' : 'Em andamento',
+  prazo: e.prazo || '', mes: e.prazo ? rotuloMes(e.prazo) : SEM_PRAZO, atrasado: e.situacao === ATRASADA,
+}))
+
+// do primeiro ao último prazo, com os meses vazios e o atual; mais de 24 meses (data digitada errado) = só os que têm mapa
+export function eixoMeses(prazos, hoje) {
+  if (!prazos.length) return [SEM_PRAZO]
+  const meses = [...new Set([...prazos, hoje].map(d => d.slice(0, 7)))].sort()
+  const numero = m => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1
+  const inicio = numero(meses[0])
+  const total = numero(meses.at(-1)) - inicio + 1
+  const seguidos = Array.from({ length: Math.min(total, 24) }, (_, i) => `${String(Math.floor((inicio + i) / 12)).padStart(4, '0')}-${String((inicio + i) % 12 + 1).padStart(2, '0')}`)
+  return [...(total > 24 ? meses : seguidos).map(rotuloMes), SEM_PRAZO]
+}
+// { obra: { estado: { mapas, atrasados } } }
+export function contagemBi(itens, eixo) {
+  const saida = {}
+  for (const i of itens) {
+    const c = ((saida[i[eixo]] ??= {})[i.estado] ??= { mapas: 0, atrasados: 0 })
+    c.mapas++
+    if (i.atrasado) c.atrasados++
+  }
+  return saida
+}
+// pontos = [[valor do eixo, estado]] escolhidos num gráfico: vale qualquer um deles; nenhum = todos
+export const escolhidosBi = (itens, eixo, pontos) => (pontos.length ? itens.filter(i => pontos.some(([v, estado]) => i[eixo] === v && i.estado === estado)) : itens)
+export const ordemBi = (a, b) => (a.estado === 'Executado') - (b.estado === 'Executado') || b.atrasado - a.atrasado || comparar(a.prazo || '9999', b.prazo || '9999')
