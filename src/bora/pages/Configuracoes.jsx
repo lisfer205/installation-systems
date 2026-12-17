@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Save, Trash2, TriangleAlert, UsersRound } from 'lucide-react'
-import { useBora } from '../lib/dados'
+import { Download, Save, Trash2, TriangleAlert, UsersRound } from 'lucide-react'
+import { msgErro } from '../../comum/supabase'
+import { area, useBora } from '../lib/dados'
+import { baixarPlanilha } from '../lib/planilha'
 import { CampoTexto, Confirmar, Modos } from '../components/Comuns'
 import { Filtro } from '../components/Filtros'
 import ConfigCampos from './ConfigCampos'
 
-const ABAS = [['Categorias', 'config_listas', Categorias], ['Campos das categorias', 'config_campos', ConfigCampos], ['Parâmetros', 'config_parametros', Parametros], ['Grupos', 'gerenciar_permissoes', Grupos]]
+const ABAS = [['Categorias', 'config_listas', Categorias], ['Campos das categorias', 'config_campos', ConfigCampos], ['Parâmetros', 'config_parametros', Parametros], ['Grupos', 'gerenciar_permissoes', Grupos],
+  ['Cópia dos dados', 'gerenciar_permissoes', Copia]]
 
 export default function Configuracoes() {
   const { u } = useBora()
@@ -114,5 +117,26 @@ function Grupo({ g, pessoas, livres }) {
         </Confirmar>
       </div>
     </form>
+  )
+}
+
+function Copia() {
+  const { hoje, avisar } = useBora()
+  const [baixando, setBaixando] = useState(false)
+  async function baixar() {
+    setBaixando(true)
+    try {
+      const { data, error } = await area.rpc('copia_planilha')
+      if (error) throw error
+      await baixarPlanilha(data, hoje)
+      avisar('ok', 'Cópia baixada.')
+    } catch (e) { avisar('erro', msgErro(e)) } finally { setBaixando(false) }
+  }
+  return (
+    <div className="formulario">
+      <p>Baixa um Excel com as mesmas abas e colunas da planilha antiga do Google: demandas, histórico, sugestões, listas, parâmetros, campos e grupos.</p>
+      <p className="sutil pequeno">Serve para voltar ao programa anterior sem perder o que foi lançado aqui. Não leva senhas nem as anotações, que são de cada pessoa. O arquivo tem nomes e demandas da equipe: guarde em lugar seguro.</p>
+      <button type="button" className="com-icone" disabled={baixando} onClick={baixar}><Download size={16} /> {baixando ? 'Preparando…' : 'Baixar cópia dos dados'}</button>
+    </div>
   )
 }

@@ -291,6 +291,18 @@ await t('o site só alcança as funções liberadas', null, `select count(*)::in
 await t('nenhuma função, de nenhum sistema, muda uma tabela inteira sem where', null, String.raw`select coalesce(string_agg(distinct p.proname, ', '), '') from pg_proc p, regexp_matches(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '(?:^|[\s(;])((?:update\s+[\w.]+(?:\s+\w+)?\s+set|delete\s+from)\s[^;]*)', 'gi') m
   where p.pronamespace in (select oid from pg_namespace where nspname in ('central', 'atarefando', 'orcai', 'bora')) and m[1] !~* '\mwhere\M' and m[1] !~* 'on conflict'`, { igual: '' })
 
+// --- Cópia no formato da planilha antiga
+for (const [quem, u] of [['equipe', A], ['líder', L], ['visualizador', V]]) await t(`${quem} não baixa a cópia dos dados`, u, `select bora.copia_planilha()`, { erro: 'Só o gestor' })
+await db.exec(`insert into bora.nomes_planilha values ('${G}', 'Gil Antigo')`)
+const copia = (await como(G, `select bora.copia_planilha() c`))[0].c, aba = n => copia.find(x => x.nome === n)
+const confere = (nome, v) => { if (v) { ok++; console.log(`✓ ${nome}`) } else { falhas++; console.log(`✗ ${nome}`) } }
+for (const n of ['demandas', 'historico', 'sugestoes']) confere(`cópia: ${n} completa`, aba(n).linhas.length > 0 && aba(n).linhas.length === (await db.query(`select count(*)::int n from bora.${n}`)).rows[0].n)
+confere('cópia: toda coluna usada está no cabeçalho', copia.every(a => a.linhas.every(l => Object.keys(l).every(k => a.colunas.includes(k)))))
+confere('cópia: nomes no lugar dos números', !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(JSON.stringify(copia)) && aba('demandas').linhas.some(l => l.obra === 'Obra 1' && l.responsavel === 'Ana'))
+confere('cópia: usa o nome que a pessoa tinha na planilha', aba('demandas').linhas.some(l => l.criado_por === 'Gil Antigo') && !aba('historico').linhas.some(l => l.usuario === 'Gil'))
+confere('cópia: sem anotações e sem mexer na aba das senhas', !copia.some(a => ['usuarios', 'anotacoes', 'cadernos'].includes(a.nome)))
+await t('ninguém lê a tabela de nomes direto', G, `select * from bora.nomes_planilha`, { erro: 'permission denied' })
+
 // --- Tirar o acesso vale na hora
 await db.exec(`delete from central.acessos where pessoa_id = '${B}'`)
 await t('sem acesso, não grava mais', B, await salvar(2, { status: 'Em Revisão' }), { erro: 'não tem acesso' })
