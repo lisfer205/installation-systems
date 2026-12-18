@@ -172,3 +172,47 @@ main.orcai:has(.histo) { max-width: 1900px; }
 .ajuda-apr textarea { width: 100%; font: inherit; font-size: .92rem; line-height: 1.45; resize: vertical; }
 .ajuda-apr .acoes { display: flex; gap: .5rem; margin-top: .6rem; }
 .ajuda-rodape { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; padding-top: .6rem; border-top: 1px solid var(--borda); }
+
+/* Resumo da obra: material em azul, mão de obra em vermelho (cores conferidas para daltonismo, claro e escuro) */
+.orcai { --serie-material: #257de0; --serie-mo: #ec4647; --grade: #e7e7e7; }
+:root[data-tema='escuro'] .orcai { --serie-material: #338ced; --serie-mo: #eb6263; --grade: #303030; }
+.resumo h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+.resumo-blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.resumo-blocos .cartao { margin: 0; }
+.resumo-bloco > p { margin: 0 0 .6rem; }
+.resumo-total { font-size: 1.9rem; font-weight: 650; line-height: 1.2; }
+.resumo-total .sutil { font-size: .95rem; font-weight: 400; }
+.resumo-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem 1rem; margin: .7rem 0 0; }
+.resumo-numeros dt { font-size: .8rem; color: var(--sutil); display: flex; align-items: center; gap: .35rem; }
+.resumo-numeros dd { margin: 0; font-weight: 600; }
+.resumo .aviso-linha { margin: .6rem 0 0; }
+.resumo-filtro { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 1.2rem 0 .8rem; }
+.resumo-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.resumo-graficos .cartao { margin: 0; }
+.chave-cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.chave-cor.material, .seg.material, .traco.material { background: var(--serie-material); }
+.chave-cor.mo, .seg.mo, .traco.mo { background: var(--serie-mo); }
+.barras-topo { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.legenda { display: flex; gap: 1rem; font-size: .85rem; color: var(--sutil); }
+.legenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+.barras ul { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.barras li { position: relative; display: grid; grid-template-columns: minmax(120px, 38%) 1fr; align-items: center; gap: .6rem; padding: 4px .3rem; border-radius: 6px; outline-offset: 1px; }
+.barras li.ativa { background: var(--azul-claro); }
+.barra-nome { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-trilho { display: flex; align-items: center; gap: .4rem; min-width: 0; border-left: 1px solid var(--grade); }
+.barra { display: flex; gap: 2px; height: 16px; min-width: 3px; }
+.seg { display: block; flex-basis: 0; min-width: 2px; }
+.seg:last-child { border-radius: 0 4px 4px 0; }
+.barra-valor { font-size: .8rem; color: var(--sutil); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barras .dica { position: absolute; z-index: 5; left: 38%; top: 100%; display: flex; flex-direction: column; gap: .15rem; min-width: 220px; max-width: 340px;
+  background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: .5rem .7rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: .85rem; pointer-events: none; }
+.dica-linha { display: flex; align-items: center; gap: .4rem; }
+.traco { display: inline-block; width: 12px; height: 3px; border-radius: 2px; }
+.tabela-resumo td a { color: inherit; }
+.tabela-resumo .selo { margin-left: .4rem; }
+.tabela-resumo tfoot td { font-weight: 700; border-top: 2px solid var(--borda); }
+@media (max-width: 700px) {
+  .resumo-graficos { grid-template-columns: 1fr; }
+  .barras li { grid-template-columns: 1fr; gap: .15rem; }
+  .barras .dica { left: .3rem; }
+}

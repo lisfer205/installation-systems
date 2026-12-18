@@ -232,6 +232,12 @@ await t('ninguém reabre revisão pelo site', G, `update revisoes set situacao =
 await t('histórico guarda o autor', G, `select count(*) > 0 from historico where tabela = 'itens' and usuario = '${A}'`, { igual: true })
 await t('orçamentista NÃO lê o histórico', A, `select count(*)::int from historico`, { igual: 0 })
 
+// --- Apropriações principais (grupo macro do resumo)
+await t('apropriação padrão nasce como não principal', G, `select count(*)::int from apropriacoes_padrao where principal`, { igual: 0 })
+await t('quem cuida da lista padrão marca como principal', G, `update apropriacoes_padrao set principal = true where id = 1 returning principal`, { igual: true })
+await t('orçamentista NÃO marca principal', A, `update apropriacoes_padrao set principal = true where id = 2 returning id`, { check: r => r.length === 0 })
+await t('  … e todos leem a marcação', V, `select count(*)::int from apropriacoes_padrao where principal`, { igual: 1 })
+
 // --- Ajuda de cada apropriação padrão
 await t('gestor escreve a ajuda da apropriação', G, `select salvar_ajuda(1, '  O que entra:\n- caixas  ') is not null`, { igual: true })
 await t('  … guarda o texto sem espaços sobrando, quem e quando', G, `select ajuda || '|' || (ajuda_por = '${G}') || '|' || (ajuda_em is not null) from apropriacoes_padrao where id = 1`, { igual: 'O que entra:\n- caixas|true|true' })

@@ -174,13 +174,13 @@ function Padrao() {
   return (
     <>
       <p className="sutil pequeno">Toda obra nova nasce com esta lista. Mudar aqui não altera obras já criadas.</p>
-      {pode('cad_padrao') && <button className="com-icone" onClick={() => setEditando({ disciplina_id: disciplinas[0]?.id, numero: '', nome: '', codigo_sienge: '', indicador: '', grupo: '', ativo: true })}><Plus size={17} /> Nova apropriação</button>}
+      {pode('cad_padrao') && <button className="com-icone" onClick={() => setEditando({ disciplina_id: disciplinas[0]?.id, numero: '', nome: '', codigo_sienge: '', indicador: '', grupo: '', ativo: true, principal: false })}><Plus size={17} /> Nova apropriação</button>}
       <div className="tabela-rolavel espaco">
         <table>
-          <thead><tr><th>Nº</th><th>Apropriação</th><th>Código Sienge</th><th>Indicador</th><th>Grupo no resumo</th><th /></tr></thead>
+          <thead><tr><th>Nº</th><th>Apropriação</th><th>Código Sienge</th><th>Indicador</th><th>Grupo no resumo</th><th title="Entra no grupo das apropriações principais, na aba Resumo da obra">Principal</th><th /></tr></thead>
           <tbody>{lista.map(a => (
             <tr key={a.id} className={a.ativo ? '' : 'inativa'}>
-              <td>{a.numero}</td><td>{a.nome}</td><td>{a.codigo_sienge ?? <span className="selo">sem código</span>}</td><td className="sutil">{a.indicador}</td><td className="sutil">{a.grupo}</td>
+              <td>{a.numero}</td><td>{a.nome}</td><td>{a.codigo_sienge ?? <span className="selo">sem código</span>}</td><td className="sutil">{a.indicador}</td><td className="sutil">{a.grupo}</td><td>{a.principal ? <span className="selo">principal</span> : ''}</td>
               <td className="fim">{pode('cad_padrao') && <BotaoIcone icone={Pencil} titulo="Editar" aoClicar={() => setEditando(a)} tamanho={15} />}</td>
             </tr>
           ))}</tbody>
@@ -192,7 +192,7 @@ function Padrao() {
 }
 
 function EditarPadrao({ a, disciplinas, params, aoFechar, aoSalvar }) {
-  const [f, setF] = useState({ disciplina_id: a.disciplina_id, numero: a.numero, nome: a.nome, codigo_sienge: a.codigo_sienge ?? '', indicador: normalizar(a.indicador), grupo: a.grupo ?? '', ativo: a.ativo })
+  const [f, setF] = useState({ disciplina_id: a.disciplina_id, numero: a.numero, nome: a.nome, codigo_sienge: a.codigo_sienge ?? '', indicador: normalizar(a.indicador), grupo: a.grupo ?? '', ativo: a.ativo, principal: a.principal })
   const [erro, setErro] = useState('')
   const campo = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) })
   async function salvar(e) {
@@ -214,6 +214,7 @@ function EditarPadrao({ a, disciplinas, params, aoFechar, aoSalvar }) {
         <div className="linha"><label>Código do Sienge<input {...campo('codigo_sienge')} /></label><label>Grupo no resumo<input {...campo('grupo')} /></label></div>
         <label>Indicador<select {...campo('indicador')}><option value="">Nenhum</option>{params.map(p => <option key={p} value={normalizar(p)}>{p}</option>)}</select></label>
         <Chave ligado={f.ativo} aoMudar={v => setF({ ...f, ativo: v })} rotulo="Entra nas obras novas" rotuloDesligado="Não entra nas obras novas" />
+        <Chave ligado={f.principal} aoMudar={v => setF({ ...f, principal: v })} rotulo="Apropriação principal (entra no grupo principal do Resumo)" rotuloDesligado="Não é principal (só entra no total geral do Resumo)" />
         {erro && <p className="erro">{erro}</p>}
         <button>Salvar</button>
       </form>

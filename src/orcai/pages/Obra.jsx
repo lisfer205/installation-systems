@@ -7,6 +7,7 @@ import Levantamento from './Levantamento'
 import DadosObra from './DadosObra'
 import Pendencias from './Pendencias'
 import MaoDeObra from './MaoDeObra'
+import Resumo from './Resumo'
 
 export default function Obra() {
   const { id } = useParams()
@@ -48,6 +49,7 @@ export default function Obra() {
         <NavLink to={`/orcai/obras/${id}/levantamento`}>Levantamento</NavLink>
         <NavLink to={`/orcai/obras/${id}/mao-de-obra`}>Mão de obra</NavLink>
         <NavLink to={`/orcai/obras/${id}/dados`}>Dados da obra</NavLink>
+        <NavLink to={`/orcai/obras/${id}/resumo`}>Resumo</NavLink>
         <NavLink to={`/orcai/obras/${id}/pendencias`}>Pendências {rev.pendencias > 0 && <span className="contador">{num(rev.pendencias, 0)}</span>}</NavLink>
       </nav>
       <Routes>
@@ -55,6 +57,7 @@ export default function Obra() {
         <Route path="levantamento/:apr" element={<Levantamento rev={rev} aoMudar={recarregar} />} />
         <Route path="mao-de-obra" element={<MaoDeObra rev={rev} aoMudar={recarregar} />} />
         <Route path="dados" element={<DadosObra rev={rev} aoMudar={recarregar} />} />
+        <Route path="resumo" element={<Resumo rev={rev} />} />
         <Route path="pendencias" element={<Pendencias rev={rev} />} />
         <Route path="*" element={<Navigate to={`/orcai/obras/${id}/levantamento`} replace />} />
       </Routes>
