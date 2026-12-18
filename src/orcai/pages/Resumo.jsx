@@ -6,7 +6,10 @@ import { brl, brl0, num, porNumero } from '../lib/util'
 // Resumo da obra: custo de material e de mão de obra por apropriação, por m² e por unidade,
 // para as apropriações principais (o "grupo macro" das planilhas) e para todas.
 // Mão de obra = serviços e contratos + equipe própria, como a coluna "Mão de obra" do resumo das planilhas.
-const GRUPOS = { principais: 'Principais', todas: 'Todas' }
+const GRUPOS = {
+  principais: { nome: 'Apropriações principais', explica: 'Vistorias, custos administrativos, elétrica, sistemas, SPDA, hidrossanitárias e incêndio. É o grupo macro de instalações do resumo das planilhas.' },
+  todas: { nome: 'Apropriações gerais', explica: 'Todas as apropriações: o orçamento completo de instalações.' },
+}
 const LIMITE = 15
 
 export default function Resumo({ rev }) {
@@ -55,19 +58,13 @@ export default function Resumo({ rev }) {
 
   return (
     <div className="resumo">
-      <div className="resumo-blocos">
-        <Bloco titulo="Apropriações principais" explica="Vistorias, custos administrativos, elétrica, sistemas, SPDA, hidrossanitárias e incêndio. É o grupo macro de instalações do resumo das planilhas."
-          v={princ} geral={geral.total} area={area} uh={uh} />
-        <Bloco titulo="Todas as apropriações" explica="O orçamento completo de instalações." v={geral} area={area} uh={uh} />
-      </div>
-      {(!area || !uh) && <p className="aviso-linha pequeno">Para ver o custo por m² e por unidade, preencha {!area && 'a área total construída'}{!area && !uh && ' e '}{!uh && 'o número de apartamentos'} em <Link to={`/orcai/obras/${rev.obra_id}/dados`}>Dados da obra</Link>.</p>}
-
-      <div className="titulo-linha resumo-filtro">
+      <div className="resumo-filtro">
         <div className="segmentos" role="group" aria-label="Quais apropriações mostrar">
-          {Object.entries(GRUPOS).map(([k, v]) => <button type="button" key={k} className={grupo === k ? 'ligado' : ''} aria-pressed={grupo === k} onClick={() => setGrupo(k)}>{v}</button>)}
+          {Object.entries(GRUPOS).map(([k, g]) => <button type="button" key={k} className={grupo === k ? 'ligado' : ''} aria-pressed={grupo === k} onClick={() => setGrupo(k)}>{g.nome}</button>)}
         </div>
-        <span className="sutil pequeno">Gráficos e tabela abaixo mostram {grupo === 'todas' ? 'todas as apropriações' : 'só as apropriações principais'}.</span>
       </div>
+      <Bloco titulo={GRUPOS[grupo].nome} explica={GRUPOS[grupo].explica} v={grupo === 'todas' ? geral : princ} geral={grupo === 'todas' ? 0 : geral.total} area={area} uh={uh} />
+      {(!area || !uh) && <p className="aviso-linha pequeno">Para ver o custo por m² e por unidade, preencha {!area && 'a área total construída'}{!area && !uh && ' e '}{!uh && 'o número de apartamentos'} em <Link to={`/orcai/obras/${rev.obra_id}/dados`}>Dados da obra</Link>.</p>}
 
       <div className="resumo-graficos">
         <Barras titulo="Custo por apropriação" itens={comValor.map(l => ({ chave: l.id, rotulo: `${l.numero} ${l.nome}`, mat: l.mat, mo: l.mo, total: l.total }))}
@@ -105,7 +102,7 @@ function Bloco({ titulo, explica, v, geral, area, uh }) {
     <section className="cartao resumo-bloco">
       <h3>{titulo}</h3>
       <p className="sutil pequeno">{explica}</p>
-      <div className="resumo-total" title={brl(v.total)}>{brl0(v.total)}{geral > 0 && <span className="sutil"> · {num(v.total / geral * 100, 1)}% do total</span>}</div>
+      <div className="resumo-total" title={brl(v.total)}>{brl0(v.total)}{geral > 0 && <span className="sutil"> · {num(v.total / geral * 100, 1)}% do total geral</span>}</div>
       <dl className="resumo-numeros">
         <div><dt>Por m²</dt><dd>{area > 0 ? brl0(v.total / area) : '—'}</dd></div>
         <div><dt>Por unidade</dt><dd>{uh > 0 ? brl0(v.total / uh) : '—'}</dd></div>

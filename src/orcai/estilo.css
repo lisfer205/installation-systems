@@ -186,7 +186,9 @@ main.orcai:has(.histo) { max-width: 1900px; }
 .resumo-numeros dt { font-size: .8rem; color: var(--sutil); display: flex; align-items: center; gap: .35rem; }
 .resumo-numeros dd { margin: 0; font-weight: 600; }
 .resumo .aviso-linha { margin: .6rem 0 0; }
-.resumo-filtro { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 1.2rem 0 .8rem; }
+.resumo-filtro { display: flex; margin: .2rem 0 1rem; }
+.resumo-filtro .segmentos button { padding: .35rem 1.1rem; }
+.resumo-bloco .resumo-numeros { max-width: 760px; }
 .resumo-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; align-items: start; margin-bottom: 1rem; }
 .resumo-graficos .cartao { margin: 0; }
 .chave-cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
