@@ -232,6 +232,20 @@ await t('ninguém reabre revisão pelo site', G, `update revisoes set situacao =
 await t('histórico guarda o autor', G, `select count(*) > 0 from historico where tabela = 'itens' and usuario = '${A}'`, { igual: true })
 await t('orçamentista NÃO lê o histórico', A, `select count(*)::int from historico`, { igual: 0 })
 
+// --- Ajuda de cada apropriação padrão
+await t('gestor escreve a ajuda da apropriação', G, `select salvar_ajuda(1, '  O que entra:\n- caixas  ') is not null`, { igual: true })
+await t('  … guarda o texto sem espaços sobrando, quem e quando', G, `select ajuda || '|' || (ajuda_por = '${G}') || '|' || (ajuda_em is not null) from apropriacoes_padrao where id = 1`, { igual: 'O que entra:\n- caixas|true|true' })
+await t('  … orçamentista lê a ajuda', A, `select ajuda from apropriacoes_padrao where id = 1`, { igual: 'O que entra:\n- caixas' })
+await t('  … visualizador lê a ajuda', V, `select count(*)::int from apropriacoes_padrao where ajuda is not null`, { igual: 1 })
+await t('orçamentista NÃO muda a ajuda', A, `select salvar_ajuda(1, 'outra')`, { erro: 'Só um gestor' })
+await t('conta não liberada NÃO muda a ajuda', X, `select salvar_ajuda(1, 'outra')`, { erro: 'Só um gestor' })
+await t('ajuda NÃO muda direto pela tabela, nem pelo gestor', G, `update apropriacoes_padrao set ajuda = 'outra' where id = 1`, { erro: 'botão de ajuda' })
+await t('  … mas o resto da lista padrão continua editável', G, `update apropriacoes_padrao set grupo = 'Elétrica' where id = 1 returning numero`, { igual: '1.1' })
+await t('apagar o texto deixa a apropriação sem ajuda', G, `select salvar_ajuda(2, '   ') is not null`, { igual: true })
+await t('  … vazio vira nada', G, `select ajuda is null from apropriacoes_padrao where id = 2`, { igual: true })
+await t('apropriação padrão que não existe', G, `select salvar_ajuda(9999, 'x')`, { erro: 'não encontrada' })
+await t('visitante sem login NÃO chama salvar_ajuda', null, `select has_function_privilege('anon', 'orcai.salvar_ajuda(int, text)', 'execute')`, { igual: false })
+
 await t('obra com orçamento NÃO é excluída da Central', G, `delete from central.obras where id = 1`, { erro: 'foreign key' })
 await t('orçamentista NÃO exclui o orçamento', A, `delete from obras_do_sistema where id = 1 returning id`, { check: r => r.length === 0 })
 await t('bloqueado na Central não vê mais nada', null, `update central.pessoas set ativo = false where id = '${B}'`)

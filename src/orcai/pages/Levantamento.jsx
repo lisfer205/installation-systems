@@ -13,6 +13,7 @@ import CopiarDe from '../components/CopiarDe'
 import Itens from '../components/Itens'
 import { TarefasDaApropriacao } from '../components/Tarefas'
 import { EditarApropriacao, EditarSub, Verba } from '../components/FormulariosLev'
+import { BotaoAjuda } from '../components/Ajuda'
 
 const ICONE = { a_fazer: Circle, fazendo: CircleDot, pronta: CircleCheck, nao_se_aplica: Ban }
 
@@ -174,7 +175,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
     <>
       <div className="apr-topo">
         <div className="apr-titulo">
-          <h3>{apr.numero} {apr.nome} {estrutura && <BotaoIcone icone={Pencil} titulo="Editar apropriação" aoClicar={() => setJanela('editar')} tamanho={15} />}</h3>
+          <h3>{apr.numero} {apr.nome} <BotaoAjuda apr={apr} usuarios={usuarios} />{estrutura && <BotaoIcone icone={Pencil} titulo="Editar apropriação" aoClicar={() => setJanela('editar')} tamanho={15} />}</h3>
           <span className="sutil pequeno">
             {apr.codigo_sienge ? `Sienge ${apr.codigo_sienge}` : <span className="texto-aviso">sem código do Sienge</span>}
             {apr.grupo && ` · ${apr.grupo}`}

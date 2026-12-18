@@ -161,3 +161,14 @@ main.orcai:has(.histo) { max-width: 1900px; }
 @media (max-width: 700px) {
   .orcai .histo .fixa { width: 170px; min-width: 170px; max-width: 170px; }
 }
+
+/* Ajuda da apropriação (o "manual" de cada uma) */
+.orcai button.icone.botao-ajuda { color: var(--azul); vertical-align: middle; }
+.ajuda-apr h4 { margin: .9rem 0 .3rem; font-size: .95rem; color: var(--azul); }
+.ajuda-apr h4:first-child { margin-top: .2rem; }
+.ajuda-apr p { margin: .3rem 0; line-height: 1.45; }
+.ajuda-apr ul { margin: .2rem 0 .4rem; padding-left: 1.2rem; }
+.ajuda-apr li { margin: .15rem 0; line-height: 1.4; }
+.ajuda-apr textarea { width: 100%; font: inherit; font-size: .92rem; line-height: 1.45; resize: vertical; }
+.ajuda-apr .acoes { display: flex; gap: .5rem; margin-top: .6rem; }
+.ajuda-rodape { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; padding-top: .6rem; border-top: 1px solid var(--borda); }
