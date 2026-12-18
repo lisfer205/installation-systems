@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BookOpenText, Pencil } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
@@ -11,7 +12,8 @@ export function BotaoAjuda({ apr, usuarios }) {
   return (
     <>
       <BotaoIcone icone={BookOpenText} titulo="O que entra nesta apropriação" aoClicar={() => setAberta(true)} tamanho={17} className="botao-ajuda" />
-      {aberta && <JanelaAjuda apr={apr} usuarios={usuarios} aoFechar={() => setAberta(false)} />}
+      {/* fora do título, para o texto não herdar o negrito dele */}
+      {aberta && createPortal(<div className="orcai"><JanelaAjuda apr={apr} usuarios={usuarios} aoFechar={() => setAberta(false)} /></div>, document.body)}
     </>
   )
 }
