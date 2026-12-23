@@ -1,0 +1,107 @@
+/* Estilo do MapaPro: só o que o estilo comum não tem. Preso a .mapas (e às janelas dele). */
+.mapas { max-width: 1500px; --ambar: #e0a100; --vermelho-texto: color-mix(in srgb, var(--vermelho) 85%, var(--texto)); --sutil-texto: color-mix(in srgb, var(--sutil) 85%, var(--texto)); }
+.mapas .titulo-linha > .ima { margin-left: auto; }
+.mapas small, .mapas .sem-mapa small { display: block; color: var(--sutil); font-size: .8rem; }
+.mapas .num small { display: inline; }
+.mapas button.nome-m { text-align: left; text-decoration: none; font-weight: 600; min-height: 36px; }
+.mapas .data { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mapas .selo-m { display: inline-block; padding: .1rem .5rem; border-radius: 99px; font-size: .8rem; font-weight: 600; white-space: nowrap; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); }
+.mapas .selo-m.vermelho { background: var(--erro-fundo); color: var(--vermelho-texto); }
+.mapas .selo-m.amarelo { background: var(--amarelo); }
+.mapas .selo-m.verde { background: var(--ok-fundo); color: var(--verde); }
+.mapas .selo-m.azul { background: var(--azul-claro); color: var(--azul); }
+.mapas .urg.vermelho, .mapas .texto-falta { color: var(--vermelho); font-weight: 600; }
+.mapas small.urg { white-space: nowrap; }
+.mapas .urg.amarelo { color: var(--texto); font-weight: 600; }
+.mapas .chips-m { scroll-margin-top: calc(var(--topo) + .5rem); display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+.mapas .chips-m button { min-height: 34px; padding: .2rem .8rem; border-radius: 99px; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); font-weight: 400; }
+.mapas .chips-m button:hover { border-color: var(--azul); filter: none; }
+.mapas .chips-m button.ligado { background: var(--botao); border-color: var(--botao); color: #fff; font-weight: 600; }
+
+/* O que pede ação hoje */
+.mapas .agora-m { padding: .7rem .8rem; box-shadow: var(--sombra-1); }
+.mapas .totais-m { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; margin: 0 0 .5rem; }
+.mapas .totais-m b { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mapas .totais-m .vermelho { color: var(--vermelho); }
+.mapas .obras-m { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .4rem; }
+.mapas .obras-m button { min-height: 44px; padding: .3rem .6rem; text-align: left; font-weight: 400; font-size: .85rem; line-height: 1.25; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); }
+.mapas .obras-m button.vermelho { background: var(--erro-fundo); }
+.mapas .obras-m button.amarelo { background: var(--amarelo); }
+.mapas .obras-m button:hover { border-color: var(--azul); filter: none; }
+.mapas .obras-m button[aria-pressed='true'] { border-color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+.mapas .obras-m :is(b, span) { display: block; overflow-wrap: anywhere; }
+.mapas .obras-m i { font-style: normal; font-weight: 600; color: var(--vermelho-texto); }
+
+/* Linhas da lista: a faixa na ponta marca o que venceu (vermelho) ou é para iniciar já (amarelo) */
+.mapas .fichas-m tbody tr { transition: background-color var(--rapido); }
+@media (min-width: 701px) {
+  .mapas .fichas-m tr.vermelho > td:first-child { box-shadow: inset 4px 0 var(--vermelho); }
+  .mapas .fichas-m tr.amarelo > td:first-child { box-shadow: inset 4px 0 var(--ambar); }
+}
+@media (hover: hover) { .mapas .fichas-m tbody tr:hover { background: var(--fundo); } }
+.mapas summary { cursor: pointer; font-weight: 600; padding: .5rem 0; margin: -.5rem 0; }
+.mapas details:not(.cartao) { margin-top: 1rem; }
+.mapas .sem-mapa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--borda); }
+.mapas .sem-mapa > span { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.mapas .chave { min-height: 40px; }
+.mapas .sem-mapa select { max-width: 320px; }
+.mapas .datas-m { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .6rem 0; }
+.mapas .datas-m > div { background: var(--fundo); border-radius: 8px; padding: .5rem .7rem; }
+.mapas .datas-m > .vermelho { background: var(--erro-fundo); color: var(--vermelho-texto); }
+.mapas .datas-m > .amarelo { background: var(--amarelo); }
+.mapas .datas-m > :is(.vermelho, .amarelo) small { color: inherit; }
+.mapas .resumo-m { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: .3rem 0 .6rem; }
+.mapas .botao-m { display: inline-flex; align-items: center; min-height: 40px; margin-left: .4rem; padding: 0 1rem; border-radius: 8px; background: var(--botao); color: #fff; font-weight: 600; text-decoration: none; }
+.mapas .botao-m:hover { filter: brightness(1.1); }
+.mapas h4 { margin: 1rem 0 .4rem; }
+.mapas .demanda-m { padding: .4rem 0; border-bottom: 1px solid var(--borda); }
+.mapas .rotulo-m { margin: .4rem 0 .2rem; }
+.mapas .quadro-m td:first-child, .mapas .quadro-m th:first-child { position: sticky; left: 0; background: var(--cartao); z-index: 1; min-width: 180px; font-size: .82rem; }
+.mapas .quadro-m th:first-child { background: var(--cabecalho-tabela); z-index: 2; }
+.mapas .quadro-m th { font-size: .8rem; min-width: 84px; }
+.mapas .quadro-m td { padding: .15rem; }
+.mapas .quadro-m td:first-child { padding-left: .6rem; }
+.mapas .cel { border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); }
+.mapas button.cel { width: 100%; min-height: 34px; padding: 0 .3rem; font-size: .8rem; font-weight: 400; border-radius: 5px; white-space: nowrap; }
+.mapas button.cel:hover { border-color: var(--azul); filter: none; }
+.mapas .cel.vermelho { font-weight: 600; background: var(--erro-fundo); color: var(--vermelho-texto); }
+.mapas .cel.amarelo { background: var(--amarelo); }
+.mapas .cel.azul { background: var(--azul-claro); color: var(--azul); }
+.mapas .cel.verde { background: var(--ok-fundo); color: var(--verde); }
+.mapas .cel.cinza { background: var(--fundo); color: var(--sutil-texto); }
+.mapas .legenda-m { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .82rem; }
+.mapas .legenda-m span { display: inline-flex; align-items: center; gap: .35rem; }
+.mapas .legenda-m i { width: 14px; height: 14px; border-radius: 4px; }
+
+/* Celular: cada linha da tabela vira uma ficha, tudo à vista sem rolar para o lado. O nome abre a ficha inteira ao toque. */
+@media (max-width: 700px) {
+  .mapas .tabela-rolavel:has(.fichas-m) { max-height: none; overflow: visible; background: none; border: 0; }
+  .mapas .fichas-m, .mapas .fichas-m tbody { display: block; }
+  .mapas .fichas-m thead, .mapas .fichas-m .vazia { display: none; }
+  .mapas .fichas-m tbody tr { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem .5rem; margin-bottom: .5rem; padding: .5rem .8rem .6rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); }
+  .mapas .fichas-m tbody tr.vermelho { border-left: 4px solid var(--vermelho); }
+  .mapas .fichas-m tbody tr.amarelo { border-left: 4px solid var(--ambar); }
+  .mapas .fichas-m tbody tr:active { background: var(--azul-claro); }
+  .mapas .fichas-m td { min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .mapas .fichas-m :is(.titulo-m, .larga) { grid-column: 1 / -1; }
+  .mapas .fichas-m td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .78rem; color: var(--sutil); }
+  .mapas .fichas-m .titulo-m { font-size: 1rem; padding-right: 44px; }
+  .mapas .fichas-m .titulo-m button { min-height: 28px; }
+  .mapas .fichas-m .nome-m::after { content: ''; position: absolute; inset: 0; border-radius: var(--raio); }
+  .mapas .fichas-m .larga small.urg { display: inline; margin-left: .5rem; }
+  .mapas .fichas-m .editar-m { position: absolute; top: .2rem; right: .3rem; }
+  .mapas .fichas-m .editar-m button { width: 40px; height: 40px; }
+
+  .mapas .obras-m { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+  .mapas .chips-m button { min-height: 40px; padding: .2rem .7rem; font-size: .9rem; }
+  .mapas :is(input:not([type='checkbox']), select) { font-size: 16px; }   /* menor que isso, o iPhone dá zoom ao tocar */
+  .mapas .filtros-m > label:first-child { flex-basis: 100%; }
+  .mapas .sem-mapa select { flex: 1 1 100%; max-width: none; }
+  .mapas .linha-form select { flex: 1; min-width: 0; }
+  .mapas .principal-m, .mapas .janela form > button:last-child { width: 100%; margin-top: .6rem; }
+  .mapas .decisoes-m button { flex: 1 1 140px; }
+  .mapas .datas-m { gap: .4rem; }
+  .mapas .datas-m > div { padding: .4rem .5rem; display: flex; flex-direction: column; justify-content: space-between; }
+  .mapas .quadro-m td:first-child, .mapas .quadro-m th:first-child { min-width: 118px; max-width: 118px; overflow-wrap: anywhere; }
+  .mapas button.cel { min-height: 38px; }
+}

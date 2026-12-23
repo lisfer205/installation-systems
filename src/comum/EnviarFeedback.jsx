@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Bug, Lightbulb, MessagesSquare } from 'lucide-react'
+import { Bug, CircleCheck, Lightbulb, LoaderCircle, MessagesSquare, Send } from 'lucide-react'
 import { supabase, msgErro } from './supabase'
 import { useAuth } from './auth'
 import { ArquivoEscolhido, EnviarArquivo, Janela } from './ui'
 import { VERSAO } from './Configuracoes'
+import '../central/visual-adm.css'
 
 export const TIPOS_FEEDBACK = { problema: { nome: 'Problema', icone: Bug }, ideia: { nome: 'Ideia', icone: Lightbulb } }
 
@@ -77,9 +78,10 @@ export default function EnviarFeedback({ sistema = null, aoFechar, aoEnviar }) {
   }
   return (
     <Janela titulo="Enviar feedback" aoFechar={aoFechar} largura={500}>
+      <div className="janela-adm">
       {enviado ? (
         <>
-          <p className="ok">Recebido, obrigado! A resposta aparece na lista de feedbacks.</p>
+          <p className="ok recebido"><CircleCheck size={22} /> Recebido, obrigado! A resposta aparece na lista de feedbacks.</p>
           <button type="button" className="secundario" onClick={aoFechar}>Fechar</button>
         </>
       ) : (
@@ -95,10 +97,11 @@ export default function EnviarFeedback({ sistema = null, aoFechar, aoEnviar }) {
             </div>
           ) : <EnviarArquivo aceitar="image/*" texto="Print ou foto (opcional)" dica="Cole com Ctrl+V, arraste ou clique para escolher" aoEscolher={escolherFoto} />}
           {erro && <p className="erro">{erro}</p>}
-          <button className="espaco" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar'}</button>
+          <button className="espaco com-icone enviar" disabled={enviando}>{enviando ? <LoaderCircle size={17} className="girando" /> : <Send size={17} />}{enviando ? 'Enviando…' : 'Enviar'}</button>
         </form>
       )}
       {pathname !== '/feedbacks' && <Link className="com-icone ver-feedbacks" to="/feedbacks"><MessagesSquare size={17} /> {gestor ? 'Ver e responder os feedbacks' : 'Ver os que enviei e as respostas'}</Link>}
+      </div>
     </Janela>
   )
 }

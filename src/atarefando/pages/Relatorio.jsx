@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, msgErro } from '../lib/supabase'
+import { Download } from 'lucide-react'
 import { useSistema } from '../../comum/sistema'
 import { brl, num, baixarCSV } from '../lib/util'
 import { TIPOS, situacao as situacaoDe, todas, competenciaDe, nomeCompetencia, resumoLocais, resumoTarefas } from '../lib/lancamento'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 const SITUACOES = {
   aprovados: { nome: 'Só aprovados (o que conta)', status: ['aprovado', 'fechado'] },
@@ -86,7 +89,7 @@ export default function Relatorio() {
   }
 
   return (
-    <>
+    <div className="gestao">
       <h2>Relatório</h2>
       {!pode('ver_valores') && <p className="aviso pequeno">Seu perfil não vê valores em R$: as colunas de dinheiro aparecem zeradas.</p>}
       <div className="linha">
@@ -108,14 +111,14 @@ export default function Relatorio() {
         </label>
       </div>
       {erro && <p className="erro">{erro}</p>}
-      {!lista ? <p>Carregando…</p> : (
+      {!lista ? <Carregando linhas={6} altura={40} /> : (
         <>
-          <div className="acoes" style={{ marginBottom: '.75rem' }}>
-            <button onClick={exportarResumo} disabled={!resumo.length}>Exportar resumo (Excel)</button>
-            <button className="secundario" onClick={exportarDetalhe} disabled={!linhas.length}>Exportar lançamentos (Excel)</button>
+          <div className="acoes rel-barra">
+            <button className="com-icone" onClick={exportarResumo} disabled={!resumo.length}><Download size={16} /> Exportar resumo (Excel)</button>
+            <button className="secundario com-icone" onClick={exportarDetalhe} disabled={!linhas.length}><Download size={16} /> Exportar lançamentos (Excel)</button>
+            <p className="sutil pequeno">{lista.length} lançamento(s) · {resumo.length} colaborador(es)</p>
           </div>
-          <p className="sutil pequeno">{lista.length} lançamento(s) · {resumo.length} colaborador(es)</p>
-          <div className="tabela-rolavel">
+          <div className="tabela-rolavel rel-tabela">
             <table>
               <thead>
                 <tr>
@@ -156,7 +159,7 @@ export default function Relatorio() {
           <p className="sutil pequeno">Valores sem salário base, HE e DSR: o fechamento da folha (com o ponto do LG) é a Fase 2.</p>
         </>
       )}
-    </>
+    </div>
   )
 }
 

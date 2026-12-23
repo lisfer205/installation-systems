@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CircleCheck } from 'lucide-react'
+import { ChevronDown, CircleCheck } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { buscarTudo, PROBLEMAS } from '../lib/util'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-obras.css'
 
 export default function Pendencias({ rev }) {
   const [lista, setLista] = useState(null)
@@ -18,17 +20,17 @@ export default function Pendencias({ rev }) {
   }, [rev.id])
 
   if (erro) return <p className="erro">{erro}</p>
-  if (!lista) return <p>Carregando…</p>
+  if (!lista) return <Carregando />
   if (!lista.length) return <div className="cartao vazio"><CircleCheck size={32} className="verde" /><p>Nenhuma pendência nesta obra.</p></div>
   const tipos = Object.keys(PROBLEMAS).filter(k => lista.some(p => p.problema === k))
   return (
-    <>
+    <div className="cascata">
       {tipos.map(k => {
         const itens = lista.filter(p => p.problema === k)
         const { nome, como, grave } = PROBLEMAS[k]
         return (
           <details key={k} className={`cartao grupo-pend ${grave ? 'grave' : ''}`} open={itens.length <= 12}>
-            <summary><b>{nome}</b> <span className="contador neutro">{itens.length}</span><span className="sutil pequeno">{como}</span></summary>
+            <summary><ChevronDown size={18} className="seta" aria-hidden="true" /><b>{nome}</b> <span className={`contador ${grave ? '' : 'neutro'}`}>{itens.length}</span><span className="sutil pequeno">{como}</span></summary>
             <ul>
               {itens.map((p, i) => {
                 const a = aprs.get(p.apropriacao_id)
@@ -46,6 +48,6 @@ export default function Pendencias({ rev }) {
           </details>
         )
       })}
-    </>
+    </div>
   )
 }

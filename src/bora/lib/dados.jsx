@@ -1,16 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase as site, msgErro } from '../../comum/supabase'
 import { useSistema } from '../../comum/sistema'
+import { useAuth } from '../../comum/auth'
 import { enriquecer } from './regras'
 
 export const area = site?.schema('bora')
+const areaMapas = site?.schema('mapas')
 const Ctx = createContext(null)
 export const useBora = () => useContext(Ctx)
 
 // Carrega tudo de uma vez (bora.abrir) e recarrega depois de cada gravação. As telas só mostram e chamam as funções do banco.
 export function DadosProvider({ children }) {
   const { usuario, pode } = useSistema()
+  const { acessos } = useAuth()
+  const temMapas = acessos.some(a => a.sistema_id === 'mapas')
   const [bruto, setBruto] = useState(null)
+  const [pendentes, setPendentes] = useState(null)      // mapas sem demanda; nulo = não cuida dos mapas
   const [erro, setErro] = useState('')
   const [avisos, setAvisos] = useState([])
   const [gravando, setGravando] = useState(false)
@@ -25,12 +30,13 @@ export function DadosProvider({ children }) {
   }, [fecharAviso])
 
   const recarregar = useCallback(async () => {
-    const { data, error } = await area.rpc('abrir')
+    const [{ data, error }, mapas] = await Promise.all([area.rpc('abrir'), temMapas ? areaMapas.rpc('pendentes') : {}])
     if (error) return setErro(msgErro(error))
     lidoEm.current = Date.now()
     setErro('')
+    if (!mapas.error) setPendentes(mapas.data ?? null)
     setBruto(data)
-  }, [])
+  }, [temMapas])
   useEffect(() => { recarregar() }, [recarregar])
   // voltou para a aba depois de um tempo: busca o que os outros mudaram
   useEffect(() => {
@@ -40,10 +46,10 @@ export function DadosProvider({ children }) {
   }, [recarregar])
 
   // Chama uma função do banco. Devolve { data } ou { erro, conflito }; nos dois primeiros casos já recarregou os dados.
-  const gravar = useCallback(async (funcao, args, sucesso) => {
+  const gravarEm = useCallback(async (onde, funcao, args, sucesso) => {
     setGravando(true)
     try {
-      const { data, error } = await area.rpc(funcao, args)
+      const { data, error } = await onde.rpc(funcao, args)
       if (error) {
         const conflito = error.hint === 'conflito'
         if (conflito) await recarregar()
@@ -56,6 +62,8 @@ export function DadosProvider({ children }) {
       setGravando(false)
     }
   }, [avisar, recarregar])
+  const gravar = useCallback((...a) => gravarEm(area, ...a), [gravarEm])
+  const gravarMapa = useCallback((...a) => gravarEm(areaMapas, ...a), [gravarEm])
 
   const dados = useMemo(() => {
     if (!bruto) return null
@@ -82,5 +90,5 @@ export function DadosProvider({ children }) {
   }, [bruto, usuario, pode])
 
   const historico = useCallback(id => area.rpc('historico_da_demanda', { p_id: id }), [])
-  return <Ctx.Provider value={{ ...dados, pronto: Boolean(dados), erro, avisos, avisar, fecharAviso, gravar, gravando, recarregar, historico }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ ...dados, pendentes, gravarMapa, pronto: Boolean(dados), erro, avisos, avisar, fecharAviso, gravar, gravando, recarregar, historico }}>{children}</Ctx.Provider>
 }

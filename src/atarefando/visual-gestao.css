@@ -1,0 +1,99 @@
+/* Visual das telas de gestão: Aprovação, Relatório, Obras, Obra, Colaboradores, sugestões e assistente de torre.
+   .gestao embrulha cada tela. O "main" na frente faz estas regras valerem sobre as do estilo.css, que carrega depois. */
+
+/* ---------- Comum às telas ---------- */
+main.atarefando .gestao .com-icone svg { flex: none; margin: 0; }
+main.atarefando .gestao .segmentos button:focus-visible { outline-offset: -4px; }
+main.atarefando .gestao .segmentos button.ligado:focus-visible { outline-color: #fff; }
+main.atarefando .gestao .segmentos button:not(.ligado):hover { background: var(--azul-claro) !important; filter: none; }
+main.atarefando .gestao .abas a { border-radius: 8px 8px 0 0; }
+main.atarefando .gestao .abas a:hover { background: var(--azul-claro); color: var(--azul); }
+main.atarefando .gestao .abas a:focus-visible { outline-offset: -2px; }
+main.atarefando .gestao > .ok, main.atarefando .gestao > .erro { animation: subir var(--medio) var(--suave); }
+:root[data-tema='escuro'] main.atarefando .gestao .contador { color: var(--cartao); }
+
+/* Tabelas: a linha sob o mouse se destaca e os botões da linha ficam alinhados */
+main.atarefando .gestao .tabela-rolavel th { z-index: 2; }
+main.atarefando .gestao .tabela-rolavel td { font-variant-numeric: tabular-nums; }
+@media (hover: hover) { main.atarefando .gestao .tabela-rolavel tbody tr:not(.total):hover td { background: color-mix(in srgb, var(--azul-claro) 55%, var(--cartao)); } }
+main.atarefando .gestao td.acoes { display: table-cell; white-space: nowrap; text-align: right; }
+
+/* ---------- Aprovação: verde aprova, amarelo devolve, vermelho recusa ---------- */
+main.atarefando .gestao button.b-aprovar { background: var(--verde) !important; color: var(--cartao); }
+main.atarefando .gestao button.b-aprovar:disabled { background: var(--borda) !important; color: var(--texto); }
+main.atarefando .gestao button.secundario.b-devolver { background: var(--amarelo); color: var(--texto); border-color: var(--amarelo-borda); }
+main.atarefando .gestao button.perigo.b-recusar:not(.icone) { background: var(--cartao); margin-left: auto; }
+main.atarefando .gestao button.perigo.b-recusar:not(.icone):hover { background: var(--vermelho); color: var(--cartao); }
+main.atarefando .aprov-acoes { flex-wrap: wrap; align-items: center; padding-top: .6rem; border-top: 1px solid var(--borda); }
+main.atarefando .aprov-acoes > button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 40px; padding: .4rem .9rem; }
+main.atarefando .aprov-acoes > button svg { flex: none; margin: 0; }
+main.atarefando .aprov-acoes > button.secundario:not(.b-devolver, .perigo) { border-color: var(--borda); }
+main.atarefando .aprov-acoes > button.secundario:not(.b-devolver, .perigo):hover { border-color: var(--azul); background: var(--azul-claro); filter: none; }
+
+main.atarefando .barra-aprovar { top: var(--topo); margin-bottom: .5rem; border-bottom: 1px solid var(--borda); }
+main.atarefando .barra-aprovar label.check { min-height: 40px; margin: 0; padding-right: .6rem; font-weight: 600; cursor: pointer; }
+main.atarefando .gestao .barra-aprovar input, main.atarefando .gestao .marcar input { width: 20px; height: 20px; accent-color: var(--verde); cursor: pointer; }
+
+main.atarefando .lanc.aprovar { gap: .2rem; padding-left: .4rem; box-shadow: var(--sombra-1); transition: background-color var(--rapido), box-shadow var(--rapido); }
+main.atarefando .lanc.aprovar.marcado { background: var(--ok-fundo); box-shadow: 0 0 0 2px var(--verde); }
+main.atarefando .lanc.aprovar label.marcar { align-self: flex-start; justify-content: center; width: 40px; min-height: 40px; margin: -.5rem 0 0; cursor: pointer; }
+main.atarefando .gestao .lanc-topo { flex-wrap: wrap; row-gap: .25rem; }
+main.atarefando .lanc.aprovar .valor { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+main.atarefando .aprov .etiqueta { padding: .1rem .5rem; border-radius: 99px; background: var(--azul-claro); }
+main.atarefando .aprov .etiqueta.retrabalho { background: var(--erro-fundo); }
+main.atarefando .aprov .etiqueta.adicional { background: var(--amarelo); color: var(--texto); }
+main.atarefando .aprov .etiqueta.premio { background: var(--ok-fundo); }
+
+/* Janela de devolver, recusar ou aceitar: a cor da ação também no topo do texto */
+main.atarefando .decisao { border-top: 3px solid var(--verde); padding-top: .7rem; }
+main.atarefando .decisao.devolver { border-color: var(--amarelo-borda); }
+main.atarefando .decisao.recusar { border-color: var(--vermelho); }
+main.atarefando .janela-fim { flex-wrap: wrap; justify-content: flex-end; margin-top: .8rem; }
+main.atarefando .gestao button.perigo-cheio { color: var(--cartao); }
+main.atarefando .gestao button.b-devolver.feito { background: var(--verde); color: var(--cartao); }
+/* no fim da linha da tabela, a dica de "segure" abre para a esquerda */
+main.atarefando .gestao td .segurar-dica { left: auto; right: 0; translate: none; }
+
+/* ---------- Obras ---------- */
+main.atarefando .cartao.obra.com-seta { position: relative; justify-content: center; min-height: 64px; padding: .8rem 2.4rem .8rem 1rem; }
+main.atarefando .com-seta > svg { position: absolute; right: .8rem; top: calc(50% - 9px); color: var(--sutil); transition: transform var(--medio) var(--suave); }
+@media (hover: hover) { main.atarefando .com-seta:hover > svg { transform: translateX(3px); color: var(--azul); } }
+
+/* ---------- Relatório ---------- */
+main.atarefando .rel-barra { flex-wrap: wrap; align-items: center; margin-bottom: .75rem; }
+main.atarefando .rel-barra p { margin: 0 0 0 auto; }
+main.atarefando .rel-tabela tr.total td { position: sticky; bottom: 0; z-index: 1; box-shadow: inset 0 2px 0 var(--borda); }
+/* o nome fica parado quando a tabela rola para o lado */
+main.atarefando .rel-tabela :is(th, td):first-child { position: sticky; left: 0; }
+main.atarefando .rel-tabela tbody td:first-child { z-index: 1; background: var(--cartao); }
+main.atarefando .rel-tabela th:first-child { z-index: 3; }
+main.atarefando .rel-tabela tr.total td:first-child { z-index: 2; background: var(--cabecalho-tabela); }
+
+/* ---------- Assistente de torre ---------- */
+main.atarefando .passo-tela { animation: surgir var(--medio) ease-out; }
+main.atarefando .passo-tela > .acoes { justify-content: flex-end; margin-top: .8rem; }
+main.atarefando .passos li { transition: color var(--medio), border-color var(--medio); }
+main.atarefando .passos li.feito { color: var(--verde); }
+main.atarefando .passos li.feito::before { content: '✓ '; }
+main.atarefando button.apto:hover, main.atarefando button.rotulo-pav:not(:disabled):hover { background: var(--azul-claro); box-shadow: 0 0 0 1px var(--azul); }
+
+/* ---------- Toque: 40px nos botões, 36px onde a grade é densa ---------- */
+@media (max-width: 800px), (pointer: coarse) {
+  main.atarefando .gestao button.icone { min-width: 40px; min-height: 40px; }
+  main.atarefando .gestao button.mini { min-height: 40px; }
+  main.atarefando .gestao .segmentos button { min-height: 42px; }
+  main.atarefando .gestao label.check { min-height: 40px; }
+  main.atarefando .gestao button.chave { min-height: 36px; }
+  main.atarefando .gestao td :is(select, input) { min-height: 36px; }
+  main.atarefando .gestao :is(td, .pavimento) button.icone { min-width: 36px; min-height: 36px; }
+  main.atarefando .gestao button.apto, main.atarefando .gestao button.rotulo-pav:not(:disabled) { min-height: 36px; }
+}
+@media (max-width: 600px) {
+  main.atarefando .gestao .segmentos button { padding-inline: .5rem; }
+  main.atarefando .barra-aprovar { gap: .5rem; }
+  main.atarefando .barra-aprovar label.check { flex: none; }
+  main.atarefando .aprov-acoes > button { flex: 1 1 42%; }
+  main.atarefando .rel-barra button { flex: 1; }
+  main.atarefando .rel-barra p { flex-basis: 100%; }
+  main.atarefando .rel-tabela tbody td:first-child { max-width: 9.5rem; }
+}

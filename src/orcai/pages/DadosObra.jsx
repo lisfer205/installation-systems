@@ -3,7 +3,9 @@ import { Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { EH_CONTA, mesAno, num, paraNumero, paraTexto, qtd } from '../lib/util'
-import { BotaoIcone, Chave } from '../../comum/ui'
+import { Chave } from '../../comum/ui'
+import { BotaoAcao, BotaoSegurar, Carregando } from '../../comum/efeitos'
+import '../visual-obras.css'
 
 const TIPOS = [
   { chave: 'nome', nome: 'Tipo de apto', texto: true, exemplo: 'Ex.: Canto' }, { chave: 'qtde', nome: 'Aptos', total: true }, { chave: 'area', nome: 'Área (m²)' },
@@ -41,12 +43,12 @@ export default function DadosObra({ rev, aoMudar }) {
   }
 
   if (erro && !d) return <p className="erro">{erro}</p>
-  if (!d) return <p>Carregando…</p>
+  if (!d) return <Carregando linhas={3} altura={130} />
   const grupos = [...new Set(d.parametros.filter(p => p.chave !== 'tipo').map(p => p.grupo))]
   const aptosTipos = d.tipos.reduce((s, t) => s + t.qtde, 0)
   const aptosTorres = d.torres.reduce((s, t) => s + t.aptos, 0)
   return (
-    <>
+    <div className="dados-obra">
       {erro && <p className="erro">{erro}</p>}
       {!edita && <p className="aviso pequeno">Você pode ver, mas não editar os dados desta obra.</p>}
       <div className="cartao linha base-incc">
@@ -73,7 +75,7 @@ export default function DadosObra({ rev, aoMudar }) {
         ))}
         {edita && <NovoParametro rev={rev} aoMudar={mudou} />}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -90,7 +92,7 @@ function Tabela({ titulo, ajuda, tabela, colunas, linhas, rev, edita, aoMudar })
     const base = tabela === 'torres' ? 'Torre' : 'Tipo'
     let n = linhas.length + 1
     while (linhas.some(l => l.nome.toLowerCase() === `${base} ${n}`.toLowerCase())) n++
-    await rodar(supabase.from(tabela).insert({ revisao_id: rev.id, nome: `${base} ${n}` }))
+    return rodar(supabase.from(tabela).insert({ revisao_id: rev.id, nome: `${base} ${n}` }))
   }
   return (
     <div className="cartao">
@@ -107,7 +109,7 @@ function Tabela({ titulo, ajuda, tabela, colunas, linhas, rev, edita, aoMudar })
                       <Celula valor={l[c.chave]} coluna={c} edita={edita} salvar={v => rodar(supabase.from(tabela).update({ [c.chave]: v }).eq('id', l.id))} />
                     </td>
                   ))}
-                  {edita && <td className="fim"><BotaoIcone icone={Trash2} titulo="Excluir" perigo tamanho={15} aoClicar={() => rodar(supabase.from(tabela).delete().eq('id', l.id))} /></td>}
+                  {edita && <td className="fim"><BotaoSegurar className="icone perigo" title="Segure para excluir" aria-label="Excluir" aoConfirmar={() => rodar(supabase.from(tabela).delete().eq('id', l.id))}><Trash2 size={15} /></BotaoSegurar></td>}
                 </tr>
               ))}
               {linhas.length > 1 && (
@@ -118,7 +120,7 @@ function Tabela({ titulo, ajuda, tabela, colunas, linhas, rev, edita, aoMudar })
         </div>
       )}
       {erro && <p className="erro">{erro}</p>}
-      {edita && <button type="button" className="secundario mini com-icone" onClick={incluir}><Plus size={15} /> Incluir</button>}
+      {edita && <BotaoAcao className="secundario mini" aoClicar={incluir}><Plus size={15} /> Incluir</BotaoAcao>}
     </div>
   )
 }
@@ -163,7 +165,7 @@ function Parametro({ p, edita, aoMudar }) {
           : <b>{qtd(p.valor)}</b>}
       {somavel && <Chave ligado={p.automatico} desabilitado={!edita} rotulo="soma" rotuloDesligado="digitado" titulo="Somar das tabelas ou digitar"
         aoMudar={l => gravar(l ? { automatico: true } : { automatico: false, valor_texto: paraTexto(p.valor) })} />}
-      {!p.chave && p.grupo === 'Outros' && edita && <BotaoIcone icone={Trash2} titulo="Excluir parâmetro" perigo tamanho={14} aoClicar={excluir} />}
+      {!p.chave && p.grupo === 'Outros' && edita && <BotaoSegurar className="icone perigo" title="Segure para excluir" aria-label="Excluir parâmetro" aoConfirmar={excluir}><Trash2 size={14} /></BotaoSegurar>}
       {conta && <small className="resultado">= {qtd(p.valor)}</small>}
       {erro && <small className="texto-erro resultado">{erro}</small>}
     </div>

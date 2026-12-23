@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CheckCheck } from 'lucide-react'
+import { BotaoAcao, Ima } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import { br, motivosFaxina } from '../lib/regras'
 import { CampoData, Modos } from '../components/Comuns'
@@ -29,17 +30,18 @@ export default function Faxina() {
   const marcar = (es, sim) => setMarcadas(m => (sim ? { ...m, ...Object.fromEntries(es.map(e => [e.id, e.versao])) } : Object.fromEntries(Object.entries(m).filter(([id]) => !es.some(e => e.id === +id)))))
 
   async function aplicar() {
-    if (acao === 'Definir novo prazo' && !prazo) return avisar('erro', 'Escolha o novo prazo.')
+    if (acao === 'Definir novo prazo' && !prazo) { avisar('erro', 'Escolha o novo prazo.'); return false }
     const alteracoes = {
       ...{ Concluir: { status: 'Concluída', data_conclusao: conclusao }, Cancelar: { status: 'Cancelada' }, 'Definir novo prazo': { prazo } }[acao],
       ...(u.pode('faxina_revisar') && { revisao: '' }),
     }
     const { erro, data } = await gravar('faxina', { p_itens: escolhidas.map(e => ({ id: e.id, versao: marcadas[e.id], alteracoes })) })
-    if (erro) return avisar('erro', erro)
+    if (erro) { avisar('erro', erro); return false }
     if (data.gravadas.length) avisar('ok', `${data.gravadas.length} demanda(s) atualizada(s).`)
     if (data.conflitos.length) avisar('erro', `Não gravadas porque mudaram enquanto a tela estava aberta: ${data.conflitos.map(i => `#${i}`).join(', ')}. Confira e aplique de novo.`)
     Object.entries(data.erros).forEach(([id, texto]) => avisar('erro', `#${id} não foi alterada: ${texto}`))
     setMarcadas({})
+    return !data.conflitos.length && !Object.keys(data.erros).length
   }
   return (
     <>
@@ -57,8 +59,8 @@ export default function Faxina() {
               <thead><tr>{acoes.length > 0 && <th aria-label="Selecionar">✔</th>}<th>#</th><th>Título</th><th>Responsável</th><th>Status</th><th>Prazo</th><th>Motivo</th><th>Observações</th></tr></thead>
               <tbody>
                 {lista.map(e => (
-                  <tr key={e.id}>
-                    {acoes.length > 0 && <td className="centro-td"><input type="checkbox" aria-label={`Selecionar a #${e.id}`} checked={e.id in marcadas} onChange={x => marcar([e], x.target.checked)} /></td>}
+                  <tr key={e.id} className={e.id in marcadas ? 'marcada' : ''}>
+                    {acoes.length > 0 && <td className="centro-td"><label className="alvo"><input type="checkbox" aria-label={`Selecionar a #${e.id}`} checked={e.id in marcadas} onChange={x => marcar([e], x.target.checked)} /></label></td>}
                     <td>{e.id}</td><td className="titulo-faxina">{e.titulo}</td><td>{e.nome || '—'}</td><td className="prazo">{e.status}</td><td className="prazo">{br(e.prazo) || '—'}</td><td>{e.motivos.join('; ')}</td><td className="obs-faxina">{e.observacoes}</td>
                   </tr>
                 ))}
@@ -66,7 +68,7 @@ export default function Faxina() {
             </table>
           </div>
           {acoes.length > 0 && (
-            <div className="cartao">
+            <div className={`cartao acao-lote ${escolhidas.length ? 'pronta' : ''}`}>
               <h3>Ação para {escolhidas.length} selecionada(s)</h3>
               <Modos rotulo="Ação" valor={acao} aoMudar={setAcao} opcoes={acoes.map(a => [a, a])} />
               <div className="grade-campos c3">
@@ -74,7 +76,7 @@ export default function Faxina() {
                 {acao === 'Definir novo prazo' && <CampoData rotulo="Novo prazo" valor={prazo} aoMudar={setPrazo} />}
               </div>
               {u.pode('faxina_revisar') && <p className="sutil pequeno">Qualquer ação também tira a marcação de revisão das selecionadas.</p>}
-              <button type="button" className="com-icone" disabled={!escolhidas.length || gravando} onClick={aplicar}><CheckCheck size={16} /> Aplicar</button>
+              <Ima><BotaoAcao className="com-icone" disabled={!escolhidas.length || gravando} aoClicar={aplicar}><CheckCheck size={16} /> Aplicar</BotaoAcao></Ima>
             </div>
           )}
         </>

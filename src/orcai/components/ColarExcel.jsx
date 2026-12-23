@@ -4,6 +4,7 @@ import { normalizar } from '../lib/util'
 import { supabase, msgErro } from '../lib/supabase'
 import BuscaInsumo from './BuscaInsumo'
 import { Janela } from '../../comum/ui'
+import { BotaoAcao } from '../../comum/efeitos'
 
 // número copiado do Excel em português: "1.234,50" → "1234,50"; "1.234" → "1234"
 const numeroExcel = s => {
@@ -29,7 +30,6 @@ export default function ColarExcel({ sub, ordem, aoFechar, aoIncluir }) {
   const [usarMult, setUsarMult] = useState(false)
   const [trocas, setTrocas] = useState({})          // nome colado → insumo escolhido (ou 'pular')
   const [erro, setErro] = useState('')
-  const [salvando, setSalvando] = useState(false)
 
   const linhas = useMemo(() => {
     if (!insumos) return []
@@ -42,12 +42,11 @@ export default function ColarExcel({ sub, ordem, aoFechar, aoIncluir }) {
   const temMult = linhas.some(l => l.mult)
 
   async function incluir() {
-    setErro(''); setSalvando(true)
+    setErro('')
     const { error } = await supabase.from('itens').insert(prontas.map((l, i) => ({
       subapropriacao_id: sub.id, insumo_id: l.insumo.id, qtd_texto: l.qtd || null, mult_texto: usarMult && l.mult ? l.mult : null, ordem: ordem + i + 1,
     })))
-    setSalvando(false)
-    if (error) return setErro(msgErro(error))
+    if (error) { setErro(msgErro(error)); return false }
     aoIncluir(); aoFechar()
   }
 
@@ -88,7 +87,7 @@ export default function ColarExcel({ sub, ordem, aoFechar, aoIncluir }) {
           </div>
           {erro && <p className="erro">{erro}</p>}
           <div className="acoes">
-            <button onClick={incluir} disabled={salvando || faltam.length > 0 || !prontas.length}>{salvando ? 'Incluindo…' : `Incluir ${prontas.length} itens`}</button>
+            <BotaoAcao aoClicar={incluir} disabled={faltam.length > 0 || !prontas.length}>Incluir {prontas.length} itens</BotaoAcao>
             <button type="button" className="secundario" onClick={() => { setTexto(''); setTrocas({}) }}>Colar de novo</button>
           </div>
           {faltam.length > 0 && <p className="sutil pequeno">Resolva os nomes fora da base para incluir.</p>}

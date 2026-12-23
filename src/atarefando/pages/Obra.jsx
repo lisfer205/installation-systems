@@ -9,6 +9,8 @@ import { SugerirAjuste } from '../components/Sugestoes'
 import { BotaoIcone, EnviarArquivo, Janela } from '../../comum/ui'
 import AssistenteTorre, { AptosPorAla } from '../components/AssistenteTorre'
 import LinkObras from '../../comum/LinkObras'
+import { BotaoAcao, BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 const ehFK = e => /foreign key/i.test(e?.message ?? '')
 
@@ -21,16 +23,16 @@ export default function Obra() {
   const carregar = () => supabase.from('obras').select('*').eq('id', id).maybeSingle().then(({ data }) => setObra(data ?? false))
   useEffect(() => { carregar() }, [id])
 
-  if (obra === null) return <p>Carregando…</p>
+  if (obra === null) return <Carregando />
   if (obra === false) return <p>Obra não encontrada ou sem acesso.</p>
   return (
-    <>
+    <div className="gestao">
       <div className="titulo-obra">
         <h2>{obra.nome}{!obra.ativa && <span className="etiqueta">encerrada</span>}</h2>
         {obra.cidade && <span className="sutil">{obra.cidade}</span>}
         {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Encerrar a obra ou retirar do Atarefando" aoClicar={() => setEditando(true)} />}
         {cargo !== 'gestor' && (
-          <button type="button" className="mini secundario" onClick={() => setSugerindo(true)} title="Preço errado, tarefa ou apto faltando…">
+          <button type="button" className="mini secundario com-icone" onClick={() => setSugerindo(true)} title="Preço errado, tarefa ou apto faltando…">
             <MessageSquarePlus size={14} /> Sugerir ajuste
           </button>
         )}
@@ -47,7 +49,7 @@ export default function Obra() {
         <Route path="tarefas" element={<Tarefas obra={obra} />} />
         <Route path="funcoes" element={<ValorFuncao obra={obra} />} />
       </Routes>
-    </>
+    </div>
   )
 }
 
@@ -59,7 +61,7 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
 
   async function encerrar(ativa) {
     const { error } = await supabase.from('obras_do_sistema').update({ ativa }).eq('id', obra.id)
-    if (error) return setErro(msgErro(error))
+    if (error) { setErro(msgErro(error)); return false }
     aoSalvar()
   }
   async function apagar() {
@@ -79,7 +81,7 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
         <p className="pequeno">{obra.ativa
           ? 'Encerrar: a obra sai do Lançar e das escolhas, mas os lançamentos e relatórios continuam. Nos outros sistemas nada muda.'
           : 'A obra está encerrada. Reabrir volta a permitir lançamentos.'}</p>
-        <button type="button" className="secundario" onClick={() => encerrar(!obra.ativa)}>{obra.ativa ? 'Encerrar obra' : 'Reabrir obra'}</button>
+        <BotaoAcao className="secundario" aoClicar={() => encerrar(!obra.ativa)}>{obra.ativa ? 'Encerrar obra' : 'Reabrir obra'}</BotaoAcao>
         {retirar == null ? (
           <button type="button" className="perigo" onClick={() => setRetirar('')}>Retirar do Atarefando…</button>
         ) : (
@@ -87,7 +89,7 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
             <p className="pequeno">Retirar apaga torres, áreas, tarefas e preços desta obra no Atarefando. Só é possível se ela não tiver nenhum lançamento.
               Para confirmar, digite <b>{obra.nome}</b>:</p>
             <input value={retirar} onChange={e => setRetirar(e.target.value)} placeholder={obra.nome} />
-            <button type="button" className="perigo-cheio" disabled={retirar.trim() !== obra.nome} onClick={apagar}>Retirar de vez</button>
+            <BotaoSegurar className="perigo-cheio" disabled={retirar.trim() !== obra.nome} aoConfirmar={apagar}><Trash2 size={16} /> Segure para retirar de vez</BotaoSegurar>
           </>
         )}
       </div>
@@ -194,7 +196,7 @@ function Locais({ obra }) {
     if (ok) setArea({ ...area, nome: '' })
   }
 
-  if (!locais) return <p>Carregando…</p>
+  if (!locais) return <Carregando />
   const areas = locais.filter(l => l.tipo === 'area_comum')
   const nomeTorre = id => arvore.find(t => t.id === id)?.nome
 
@@ -204,13 +206,13 @@ function Locais({ obra }) {
       {aviso && <p className="ok">{aviso}</p>}
       {edita && (
         <div className="linha">
-          <button type="button" onClick={() => setAssistente(true)}><Plus size={16} /> Nova torre</button>
+          <Ima><button type="button" className="com-icone" onClick={() => setAssistente(true)}><Plus size={16} /> Nova torre</button></Ima>
         </div>
       )}
       {assistente && <AssistenteTorre obraId={obra.id} torres={arvore} aoFechar={() => setAssistente(false)}
         aoCriar={() => { setAssistente(false); setAviso('Torre criada.'); carregar() }} />}
 
-      {arvore.map(t => {
+      <div className="cascata">{arvore.map(t => {
         const somaPesos = t.pavimentos.filter(p => p.ativo).reduce((s, p) => s + Number(p.peso), 0)
         const nAptos = t.pavimentos.reduce((s, p) => s + p.aptos.filter(a => a.ativo).length, 0)
         const ed = editandoTorre === t.id
@@ -225,7 +227,7 @@ function Locais({ obra }) {
             {ed && (
               <div className="barra-edicao">
                 <button type="button" className="mini secundario" onClick={() => renomear(t, 'da torre')}>Renomear torre</button>
-                <button type="button" className="mini secundario" onClick={() => novoPavimento(t)}><Plus size={14} /> Pavimento</button>
+                <button type="button" className="mini secundario com-icone" onClick={() => novoPavimento(t)}><Plus size={14} /> Pavimento</button>
                 <button type="button" className="mini secundario" onClick={() => ativar(t, !t.ativo)}>{t.ativo ? 'Desativar torre' : 'Reativar torre'}</button>
                 <button type="button" className="mini perigo" onClick={() => excluir(t, 'a torre')}>Excluir torre</button>
                 <p className="pequeno sutil">Toque no andar para mudar o peso, num apto para renomear. Excluir só funciona sem lançamentos; com lançamentos, desative.</p>
@@ -252,7 +254,7 @@ function Locais({ obra }) {
             </div>
           </section>
         )
-      })}
+      })}</div>
 
       <section className="cartao">
         <h3>Áreas comuns</h3>
@@ -342,7 +344,7 @@ function Tarefas({ obra }) {
   async function importar() {
     setErro('')
     const vigente = prompt('Preços valem a partir de (dd/mm/aaaa):', new Date().toLocaleDateString('pt-BR'))
-    if (!vigente) return
+    if (!vigente) return false
     const [d, m, a] = vigente.split('/')
     const desde = `${a}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`
     let novas = 0, precos = 0
@@ -356,12 +358,12 @@ function Tarefas({ obra }) {
           obra_id: obra.id, codigo: it.codigo, descricao: it.descricao, disciplina: it.disciplina,
           nivel: it.nivel, torre_id: it.torre_id, origem: it.origem,
         }).select('id').single()
-        if (error) return setErro(`${it.descricao}: ${msgErro(error)}`)
+        if (error) { setErro(`${it.descricao}: ${msgErro(error)}`); return false }
         existe = data; novas++
       }
       const { error } = await supabase.from('precos').upsert(
         { tarefa_id: existe.id, valor: it.valor, vigente_desde: desde }, { onConflict: 'tarefa_id,vigente_desde' })
-      if (error) return setErro(`${it.descricao}: ${msgErro(error)}`)
+      if (error) { setErro(`${it.descricao}: ${msgErro(error)}`); return false }
       precos++
     }
     setPrevia(null)
@@ -369,7 +371,7 @@ function Tarefas({ obra }) {
     carregar()
   }
 
-  if (!tarefas) return <p>Carregando…</p>
+  if (!tarefas) return <Carregando />
   const f = filtro.toLowerCase()
   const visiveis = tarefas.filter(t => !f || `${t.codigo} ${t.descricao} ${t.disciplina}`.toLowerCase().includes(f))
   const disciplinas = [...new Set(tarefas.map(t => t.disciplina).filter(Boolean))].sort()
@@ -403,7 +405,7 @@ function Tarefas({ obra }) {
             </table>
           </div>
           <div className="linha">
-            <button onClick={importar}>Importar</button>
+            <BotaoAcao aoClicar={importar}>Importar</BotaoAcao>
             <button className="secundario" onClick={() => setPrevia(null)}>Cancelar</button>
           </div>
         </div>
@@ -412,7 +414,7 @@ function Tarefas({ obra }) {
       <div className="linha">
         <input className="busca" placeholder="Buscar por código ou descrição" value={filtro} onChange={e => setFiltro(e.target.value)} />
         <span className="sutil">{visiveis.length} de {tarefas.length}</span>
-        {gestor && !previa && <button type="button" onClick={() => setJanela('nova')}><Plus size={16} /> Nova tarefa</button>}
+        {gestor && !previa && <Ima><button type="button" className="com-icone" onClick={() => setJanela('nova')}><Plus size={16} /> Nova tarefa</button></Ima>}
       </div>
       <div className="tabela-rolavel">
         <table>
@@ -503,7 +505,6 @@ function JanelaTarefa({ obra, tarefa, torres, disciplinas, aoFechar, aoSalvar })
   }
 
   async function excluir() {
-    if (!confirm(`Excluir a tarefa "${tarefa.descricao}" e todos os preços dela?`)) return
     setErro('')
     const { error } = await supabase.from('tarefas_obra').delete().eq('id', tarefa.id)
     if (!error) return aoSalvar(`Tarefa excluída: ${tarefa.descricao}.`)
@@ -560,10 +561,10 @@ function JanelaTarefa({ obra, tarefa, torres, disciplinas, aoFechar, aoSalvar })
           <hr />
           <div className="zona-perigo">
             <p className="pequeno">{tarefa.ativa
-              ? 'Desativar: a tarefa sai do Lançar, mas os lançamentos e relatórios continuam. Excluir só funciona se ela nunca foi lançada.'
+              ? 'Desativar: a tarefa sai do Lançar, mas os lançamentos e relatórios continuam. Excluir só funciona se ela nunca foi lançada, e apaga também todos os preços dela.'
               : 'A tarefa está desativada. Reativar volta a mostrá-la no Lançar.'}</p>
             <button type="button" className="secundario" onClick={() => ativar(!tarefa.ativa)}>{tarefa.ativa ? 'Desativar tarefa' : 'Reativar tarefa'}</button>
-            {usada === false && <button type="button" className="perigo" onClick={excluir}>Excluir tarefa</button>}
+            {usada === false && <BotaoSegurar aoConfirmar={excluir}><Trash2 size={16} /> Segure para excluir a tarefa</BotaoSegurar>}
           </div>
         </>
       )}

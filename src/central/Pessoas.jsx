@@ -1,8 +1,11 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { LoaderCircle, Pencil, Plus } from 'lucide-react'
 import { supabase, clienteSemSessao, emailDoLogin, msgErro, senhaFraca } from '../comum/supabase'
 import { useAuth } from '../comum/auth'
 import { BotaoIcone, Chave, Janela, SelecaoMultipla } from '../comum/ui'
+import { Avatar } from '../comum/Configuracoes'
+import { Carregando, Ima } from '../comum/efeitos'
+import './visual-adm.css'
 
 export default function Pessoas() {
   const { pessoa: eu, recarregar: recarregarEu } = useAuth()
@@ -42,22 +45,22 @@ export default function Pessoas() {
 
   const acessosDe = p => d.acessos.filter(a => a.pessoa_id === p.id)
   return (
-    <>
+    <div className="tela-adm">
       <div className="titulo-linha">
         <h2>Pessoas</h2>
-        <button className="com-icone" onClick={() => setJanela('nova')} disabled={!d}><Plus size={17} /> Nova pessoa</button>
+        <Ima><button className="com-icone" onClick={() => setJanela('nova')} disabled={!d}><Plus size={17} /> Nova pessoa</button></Ima>
       </div>
       {erro && <p className="erro">{erro}</p>}
       {aviso && <p className="ok">{aviso}</p>}
-      {!d ? !erro && <p>Carregando…</p> : (
+      {!d ? !erro && <Carregando linhas={6} altura={44} /> : (
         <div className="tabela-rolavel">
           <table>
             <thead><tr><th>Nome</th><th>Usuário</th><th>Sistemas</th><th>Situação</th><th></th></tr></thead>
             <tbody>
               {d.pessoas.map(p => (
                 <tr key={p.id} className={p.ativo ? '' : 'inativa'}>
-                  <td>{p.nome}{p.gestor && <span className="selo" title="Cuida de pessoas, obras e acessos">Gestor da Central</span>}</td>
-                  <td>{p.login}</td>
+                  <td className="nome"><div className="pessoa-nome"><Avatar nome={p.nome} /><span>{p.nome}{p.gestor && <span className="selo" title="Cuida de pessoas, obras e acessos">Gestor da Central</span>}</span></div></td>
+                  <td data-rotulo="Usuário">{p.login}</td>
                   <td>
                     <div className="chips">
                       {d.sistemas.map(s => {
@@ -71,7 +74,7 @@ export default function Pessoas() {
                     <Chave ligado={p.ativo} aoMudar={v => ligar(p, v)} rotulo="Ativo" rotuloDesligado="Bloqueado" desabilitado={p.id === eu.id} />
                     {p.senha_provisoria && <small className="sutil bloco">falta criar a senha</small>}
                   </td>
-                  <td><BotaoIcone icone={Pencil} titulo={`Editar ${p.nome}`} aoClicar={() => setJanela(p)} /></td>
+                  <td className="acoes"><BotaoIcone icone={Pencil} titulo={`Editar ${p.nome}`} aoClicar={() => setJanela(p)} /></td>
                 </tr>
               ))}
             </tbody>
@@ -80,7 +83,7 @@ export default function Pessoas() {
       )}
       {janela && <JanelaPessoa p={janela === 'nova' ? null : janela} d={d} souEu={janela.id === eu.id}
         atuais={janela === 'nova' ? [] : acessosDe(janela)} ligadas={d.ligadas.filter(x => x.pessoa_id === janela.id)} aoFechar={() => setJanela(null)} aoSalvar={salvou} />}
-    </>
+    </div>
   )
 }
 
@@ -165,7 +168,7 @@ function JanelaPessoa({ p, d, souEu, atuais, ligadas, aoFechar, aoSalvar }) {
         </div>
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes espaco">
-          <button disabled={salvando}>{salvando ? 'Salvando…' : p ? 'Salvar' : 'Cadastrar'}</button>
+          <button className="com-icone" disabled={salvando}>{salvando && <LoaderCircle size={17} className="girando" />}{salvando ? 'Salvando…' : p ? 'Salvar' : 'Cadastrar'}</button>
           <button type="button" className="secundario" onClick={aoFechar}>Cancelar</button>
         </div>
       </form>

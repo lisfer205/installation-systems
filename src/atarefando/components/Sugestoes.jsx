@@ -4,6 +4,8 @@ import { useSistema } from '../../comum/sistema'
 import { dataHora } from '../lib/lancamento'
 import { ArquivoEscolhido, EnviarArquivo, Janela } from '../../comum/ui'
 import { reduzirImagem } from '../../comum/EnviarFeedback'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 export const ASSUNTOS = ['Tarefas e preços', 'Locais (torre, pavimento, apto)', 'Valor por função', 'Outro']
 export const SITUACOES_SUGESTAO = { pendente: 'Pendente', aceita: 'Aceita', recusada: 'Recusada' }
@@ -87,10 +89,10 @@ export function MinhasSugestoes() {
     supabase.from('sugestoes_detalhe').select('*').eq('criado_por', usuario.id).order('criado_em', { ascending: false }).limit(40)
       .then(({ data }) => setLista(data ?? []))
   }, [usuario.id])
-  if (!lista) return <p>Carregando…</p>
+  if (!lista) return <Carregando linhas={2} />
   if (!lista.length) return <p className="sutil">Você ainda não mandou sugestões.</p>
   return (
-    <div className="lista-feedback">
+    <div className="lista-feedback cascata">
       {lista.map(s => (
         <div key={s.id} className="cartao">
           <div className="lanc-topo">

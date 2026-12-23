@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react'
 import { Janela } from '../../comum/ui'
 import { normalizar } from '../../comum/util'
 import { useBora } from '../lib/dados'
@@ -7,6 +8,7 @@ import { CardDemanda, Modos, TopoDemanda } from '../components/Comuns'
 import { CamposLeitura, EtapasLeitura, LinhaFornecedor } from '../components/CamposCategoria'
 import { FormDemanda, useFoto } from '../components/FormDemanda'
 import { Filtro, useFiltroGrupo } from '../components/Filtros'
+import '../visual-painel.css'
 
 const SEM_DISCIPLINA = '(sem disciplina)'
 const ordenar = lista => [...lista].sort((a, b) => a.localeCompare(b, 'pt-BR'))
@@ -64,12 +66,15 @@ export default function Mapas() {
       <div className="chips atalhos" role="group" aria-label="Indicadores">
         {Object.entries(ATALHOS).map(([a, teste]) => (
           <button type="button" key={a} className={`chip ${a === atalho ? 'ligado' : ''}`} aria-pressed={a === atalho} title="Toque para filtrar. Toque de novo para tirar o filtro."
-            onClick={() => setAtalho(a === atalho ? '' : a)}>{a} ({mapas.filter(e => e.aberta && teste(e)).length})</button>
+            onClick={() => setAtalho(a === atalho ? '' : a)}>{a} <b>{mapas.filter(e => e.aberta && teste(e)).length}</b></button>
         ))}
       </div>
-      <input className="busca larga" type="search" aria-label="Buscar" placeholder="Título, #ID da demanda ou ID do Frequenza" value={busca} onChange={e => setBusca(e.target.value)} />
+      <div className="busca-mapas">
+        <Search size={18} aria-hidden="true" />
+        <input className="busca larga" type="search" aria-label="Buscar" placeholder="Título, #ID da demanda ou ID do Frequenza" value={busca} onChange={e => setBusca(e.target.value)} />
+      </div>
       <details className="dobra cartao filtros-mapas">
-        <summary>Filtros e ordem{ativos > 0 && ` (${ativos} ativo${ativos > 1 ? 's' : ''})`}</summary>
+        <summary><SlidersHorizontal size={17} /> Filtros e ordem{ativos > 0 && <span className="quantos">{ativos} ativo{ativos > 1 ? 's' : ''}</span>}<ChevronDown size={18} className="seta" /></summary>
         <div className="filtros">
           {FILTROS.map(x => filtro(x, opcoes(x[0])))}
           {filtro(['status', 'Status', 'Abertos'], STATUS)}
@@ -84,7 +89,7 @@ export default function Mapas() {
       <Modos abas rotulo="Ver" valor={aba} aoMudar={setAba} opcoes={[['cards', 'Cards'], ['grade', 'Obra × Disciplina']]} />
       {!lista.length ? <p className="cartao">Nenhum mapa com esses filtros.</p>
         : aba === 'grade' ? <Grade lista={lista} />
-          : <div className="cards dois">{lista.map(e => <CardDemanda key={e.id} e={e} aoAbrir={() => setAberto(e.id)} extra={<ResumoMapa e={e} />} />)}</div>}
+          : <div className="cards dois cards-mapas">{lista.map(e => <CardDemanda key={e.id} e={e} aoAbrir={() => setAberto(e.id)} extra={<ResumoMapa e={e} />} />)}</div>}
       {aberto && <Detalhe key={aberto} id={aberto} aoFechar={() => setAberto(null)} />}
     </>
   )
@@ -113,7 +118,7 @@ function Grade({ lista }) {
   return (
     <>
       <p className="sutil pequeno">Cada célula mostra os mapas daquela obra e disciplina, com a cor do pior farol (✅ concluído, ⚪ sem farol). Segue os mesmos filtros acima.</p>
-      <div className="tabela-rolavel">
+      <div className="tabela-rolavel rolagem-grade">
         <table className="grade-mapas">
           <thead><tr><th>Obra</th>{disciplinas.map(d => <th key={d}>{d}</th>)}</tr></thead>
           <tbody>{ordenar(Object.keys(celulas)).map(o => <tr key={o}><td><b>{o}</b></td>{disciplinas.map(d => <td key={d}>{celulas[o][d]?.map(x => <span key={x}>{x}</span>)}</td>)}</tr>)}</tbody>
@@ -135,7 +140,7 @@ function Detalhe({ id, aoFechar }) {
   return (
     <Janela titulo="Detalhes do mapa" aoFechar={aoFechar} largura={820}>
       <TopoDemanda e={e} semFarois />
-      {sinais.length > 0 && <div className="sinais">{sinais.map(s => <div key={s.nome}>{ICONE_FAROL[s.cor]} <b>{s.nome}:</b> {s.texto}</div>)}</div>}
+      {sinais.length > 0 && <div className="sinais sinais-mapa">{sinais.map(s => <div key={s.nome} className={`cor-${s.cor}`}>{ICONE_FAROL[s.cor]} <b>{s.nome}:</b> {s.texto}</div>)}</div>}
       {fornecedores && linhas.length > 0 && (
         <div className="bloco-lista">
           <h4>{fornecedores.rotulo}</h4>

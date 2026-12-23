@@ -6,7 +6,10 @@ import { Check, CornerUpLeft, Pencil, X } from 'lucide-react'
 import { TIPOS, todas, dia, hora, dataHora, resumoLocais, resumoTarefas, situacao } from '../lib/lancamento'
 import { EditarLancamento } from './Lancar'
 import { BotaoAlteracoes } from '../components/RegistroAlteracoes'
+import { Janela } from '../../comum/ui'
 import { SITUACOES_SUGESTAO } from '../components/Sugestoes'
+import { BotaoAcao, BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 // Alertas que pedem um olhar antes de aprovar (seção 7 da especificação)
 function alertas(l) {
@@ -33,7 +36,7 @@ export default function Aprovacao() {
   const contar = useCallback((k, n) => setContagem(c => ({ ...c, [k]: n })), [])
 
   return (
-    <>
+    <div className="gestao aprov">
       <h2>Aprovação</h2>
       <p className="sutil pequeno">
         {cargo === 'gestor'
@@ -58,7 +61,7 @@ export default function Aprovacao() {
       </div>
       <ContarSugestoes obra={obra} contar={contar} />
       {aba === 'lancamentos' ? <Lancamentos obra={obra} contar={contar} /> : <SugestoesAjuste obra={obra} contar={contar} />}
-    </>
+    </div>
   )
 }
 
@@ -83,6 +86,7 @@ function Lancamentos({ obra, contar }) {
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState('')
   const [editando, setEditando] = useState(null)   // id do lançamento aberto no editor
+  const [pedido, setPedido] = useState(null)       // janela de devolver ou recusar
 
   const carregar = useCallback(async () => {
     setErro('')
@@ -109,32 +113,37 @@ function Lancamentos({ obra, contar }) {
   async function aprovar() {
     setErro(''); setOk('')
     const ids = [...sel]
-    if (!ids.length) return
+    if (!ids.length) return false
     const destino = cargo === 'gestor' ? '' : ' e enviar ao gestor'
-    if (!confirm(`Aprovar${destino} ${ids.length} lançamento(s), ${brl(total)}?`)) return
+    if (!confirm(`Aprovar${destino} ${ids.length} lançamento(s), ${brl(total)}?`)) return false
     const { data, error } = await supabase.rpc('aprovar_lancamentos', { p_ids: ids })
-    if (error) return setErro(msgErro(error))
+    if (error) { setErro(msgErro(error)); return false }
     setOk(cargo === 'gestor' ? `${data} lançamento(s) aprovado(s).` : `${data} lançamento(s) aprovado(s) e enviado(s) ao gestor.`)
-    carregar()
+    await carregar()
   }
 
-  async function devolver(l) {
+  function devolver(l) {
     setErro(''); setOk('')
-    const motivo = prompt(`O que ${l.lancado_por_nome.split(' ')[0]} precisa corrigir? (vai ver isto no Lançar)`)
-    if (!motivo?.trim()) return
-    const { error } = await supabase.rpc('devolver_lancamento', { p_id: l.id, p_motivo: motivo.trim() })
-    if (error) return setErro(msgErro(error))
-    setOk(`Lançamento #${l.id} devolvido para correção.`)
-    carregar()
+    setPedido({
+      tipo: 'devolver', titulo: `Devolver o lançamento #${l.id}`, botao: 'Devolver para correção',
+      pergunta: `O que ${l.lancado_por_nome.split(' ')[0]} precisa corrigir? (vai ver isto no Lançar)`,
+      executar: motivo => decidir('devolver_lancamento', l, motivo, `Lançamento #${l.id} devolvido para correção.`),
+    })
   }
 
-  async function recusar(l) {
+  function recusar(l) {
     setErro(''); setOk('')
-    const motivo = prompt('Motivo da recusa (quem lançou vai ver). Recusar encerra o lançamento e libera o saldo:')
-    if (!motivo?.trim()) return
-    const { error } = await supabase.rpc('recusar_lancamento', { p_id: l.id, p_motivo: motivo.trim() })
-    if (error) return setErro(msgErro(error))
-    setOk(`Lançamento #${l.id} recusado.`)
+    setPedido({
+      tipo: 'recusar', titulo: `Recusar o lançamento #${l.id}`, botao: 'Segure para recusar',
+      pergunta: 'Motivo da recusa (quem lançou vai ver). Recusar encerra o lançamento e libera o saldo:',
+      executar: motivo => decidir('recusar_lancamento', l, motivo, `Lançamento #${l.id} recusado.`),
+    })
+  }
+
+  async function decidir(funcao, l, motivo, msg) {
+    const { error } = await supabase.rpc(funcao, { p_id: l.id, p_motivo: motivo })
+    if (error) return { erro: msgErro(error) }
+    setPedido(null); setOk(msg)
     carregar()
   }
 
@@ -145,7 +154,8 @@ function Lancamentos({ obra, contar }) {
       </p>
       {erro && <p className="erro">{erro}</p>}
       {ok && <p className="ok">{ok}</p>}
-      {!lista ? <p>Carregando…</p> : !lista.length ? <p className="cartao">Nada aguardando a sua aprovação.</p> : (
+      {pedido && <JanelaDecisao {...pedido} aoFechar={() => setPedido(null)} />}
+      {!lista ? <Carregando altura={150} linhas={3} /> : !lista.length ? <p className="cartao">Nada aguardando a sua aprovação.</p> : (
         <>
           <div className="barra-aprovar">
             <label className="check">
@@ -153,11 +163,11 @@ function Lancamentos({ obra, contar }) {
                 onChange={e => setSel(e.target.checked ? new Set(lista.map(l => l.id)) : new Set())} />
               Todos ({lista.length})
             </label>
-            <button onClick={aprovar} disabled={!sel.size}>
-              {cargo === 'gestor' ? 'Aprovar' : 'Aprovar e enviar ao gestor'} {sel.size || ''} {sel.size ? `· ${brl(total)}` : ''}
-            </button>
+            <Ima><BotaoAcao className="b-aprovar" aoClicar={aprovar} disabled={!sel.size}>
+              <Check size={17} /> {cargo === 'gestor' ? 'Aprovar' : 'Aprovar e enviar ao gestor'} {sel.size || ''} {sel.size ? `· ${brl(total)}` : ''}
+            </BotaoAcao></Ima>
           </div>
-          {lista.map(l => {
+          <div className="cascata">{lista.map(l => {
             const al = alertas(l)
             if (editando === l.id) {
               return (
@@ -210,16 +220,16 @@ function Lancamentos({ obra, contar }) {
                   </table>
                   {al.length > 0 && <p className="aviso pequeno">⚠ {al.join(' · ')}</p>}
                   {l.sugestoes_pendentes > 0 && <p className="aviso pequeno">💬 {l.sugestoes_pendentes} sugestão(ões) de correção para este lançamento na aba Sugestões de ajuste.</p>}
-                  <div className="acoes">
+                  <div className="acoes aprov-acoes">
                     {l.pode_editar && <button className="secundario" onClick={() => { setOk(''); setEditando(l.id) }}><Pencil size={15} /> Editar</button>}
-                    <button className="secundario" onClick={() => devolver(l)} title="Volta para quem lançou corrigir e reenviar"><CornerUpLeft size={15} /> Devolver</button>
+                    <button className="secundario b-devolver" onClick={() => devolver(l)} title="Volta para quem lançou corrigir e reenviar"><CornerUpLeft size={15} /> Devolver</button>
                     <BotaoAlteracoes id={l.id} />
-                    <button className="secundario perigo" onClick={() => recusar(l)}>Recusar</button>
+                    <button className="secundario perigo b-recusar" onClick={() => recusar(l)}><X size={15} /> Recusar</button>
                   </div>
                 </div>
               </div>
             )
-          })}
+          })}</div>
         </>
       )}
     </>
@@ -232,6 +242,7 @@ function Lancamentos({ obra, contar }) {
 function SugestoesAjuste({ obra, contar }) {
   const [lista, setLista] = useState(null)
   const [verDecididas, setVerDecididas] = useState(false)
+  const [pedido, setPedido] = useState(null)       // janela de aceitar ou recusar
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState('')
 
@@ -247,22 +258,24 @@ function SugestoesAjuste({ obra, contar }) {
   }, [obra, verDecididas, contar])
   useEffect(() => { carregar() }, [carregar])
 
-  async function decidir(s, aceitar) {
+  function decidir(s, aceitar) {
     setErro(''); setOk('')
-    let resposta
-    if (aceitar) {
-      resposta = prompt(s.tipo === 'lancamento'
+    const correcao = s.tipo === 'lancamento'
+    setPedido({
+      tipo: aceitar ? 'aceitar' : 'recusar',
+      titulo: !aceitar ? 'Recusar a sugestão' : correcao ? 'Aceitar e aplicar a correção' : 'Marcar como feita',
+      botao: !aceitar ? 'Segure para recusar' : correcao ? 'Aceitar e aplicar' : 'Marcar como feita',
+      pergunta: !aceitar ? 'Por que a sugestão não vai ser aceita? (quem sugeriu vai ver)' : correcao
         ? 'Aplicar a correção no lançamento? Resposta para quem sugeriu (opcional):'
-        : 'Marcar como feita (você já fez o ajuste na obra)? Resposta para quem sugeriu (opcional):', '')
-      if (resposta == null) return
-    } else {
-      resposta = prompt('Por que a sugestão não vai ser aceita? (quem sugeriu vai ver)')
-      if (!resposta?.trim()) return
-    }
-    const { error } = await supabase.rpc('decidir_sugestao', { p_id: s.id, p_aceitar: aceitar, p_resposta: resposta.trim() || null })
-    if (error) return setErro(msgErro(error))
-    setOk(aceitar ? (s.tipo === 'lancamento' ? `Correção aplicada no lançamento #${s.lancamento_id}.` : 'Sugestão marcada como feita.') : 'Sugestão recusada.')
-    carregar()
+        : 'Marcar como feita (você já fez o ajuste na obra)? Resposta para quem sugeriu (opcional):',
+      executar: async resposta => {
+        const { error } = await supabase.rpc('decidir_sugestao', { p_id: s.id, p_aceitar: aceitar, p_resposta: resposta || null })
+        if (error) return { erro: msgErro(error) }
+        setPedido(null)
+        setOk(aceitar ? (correcao ? `Correção aplicada no lançamento #${s.lancamento_id}.` : 'Sugestão marcada como feita.') : 'Sugestão recusada.')
+        carregar()
+      },
+    })
   }
 
   return (
@@ -270,7 +283,8 @@ function SugestoesAjuste({ obra, contar }) {
       <label className="check"><input type="checkbox" checked={verDecididas} onChange={e => setVerDecididas(e.target.checked)} /> Ver as já decididas</label>
       {erro && <p className="erro">{erro}</p>}
       {ok && <p className="ok">{ok}</p>}
-      {!lista ? <p>Carregando…</p> : !lista.length ? <p className="cartao">{verDecididas ? 'Nenhuma sugestão decidida ainda.' : 'Nenhuma sugestão aguardando você.'}</p> : lista.map(s => (
+      {pedido && <JanelaDecisao {...pedido} aoFechar={() => setPedido(null)} />}
+      {!lista ? <Carregando altura={150} linhas={3} /> : !lista.length ? <p className="cartao">{verDecididas ? 'Nenhuma sugestão decidida ainda.' : 'Nenhuma sugestão aguardando você.'}</p> : lista.map(s => (
         <div key={s.id} className="cartao">
           <div className="lanc-topo">
             <span className="etiqueta">{s.tipo === 'lancamento' ? `Correção do lançamento #${s.lancamento_id}` : s.assunto || 'Ajuste na obra'}</span>
@@ -282,15 +296,45 @@ function SugestoesAjuste({ obra, contar }) {
           {s.anexo && <Anexo caminho={s.anexo} />}
           {s.resposta && <p className="resposta"><b>Resposta{s.decidido_por_nome ? ` de ${s.decidido_por_nome.split(' ')[0]}` : ''}:</b> {s.resposta}</p>}
           {s.status === 'pendente' && (
-            <div className="acoes">
-              <button onClick={() => decidir(s, true)}><Check size={15} /> {s.tipo === 'lancamento' ? 'Aceitar e aplicar' : 'Marcar como feita'}</button>
+            <div className="acoes aprov-acoes">
+              <button className="b-aprovar" onClick={() => decidir(s, true)}><Check size={15} /> {s.tipo === 'lancamento' ? 'Aceitar e aplicar' : 'Marcar como feita'}</button>
               {s.tipo === 'lancamento' && <BotaoAlteracoes id={s.lancamento_id} />}
-              <button className="secundario perigo" onClick={() => decidir(s, false)}><X size={15} /> Recusar</button>
+              <button className="secundario perigo b-recusar" onClick={() => decidir(s, false)}><X size={15} /> Recusar</button>
             </div>
           )}
         </div>
       ))}
     </>
+  )
+}
+
+// Janela de devolver (amarela), recusar (vermelha, segurando o botão) ou aceitar (verde). Só no aceitar o texto é opcional.
+function JanelaDecisao({ tipo, titulo, pergunta, botao, executar, aoFechar }) {
+  const [texto, setTexto] = useState('')
+  const [erro, setErro] = useState('')
+  const [indo, setIndo] = useState(false)
+  const falta = tipo !== 'aceitar' && !texto.trim()
+
+  async function confirmar() {
+    setErro(''); setIndo(true)
+    const r = await executar(texto.trim())
+    if (r?.erro) { setErro(r.erro); setIndo(false) }
+    return r
+  }
+  return (
+    <Janela titulo={titulo} aoFechar={aoFechar}>
+      <div className={`decisao ${tipo}`}>
+        <label>{pergunta}<textarea rows="3" value={texto} onChange={e => setTexto(e.target.value)} autoFocus /></label>
+        {erro && <p className="erro">{erro}</p>}
+        <div className="acoes janela-fim">
+          <button type="button" className="secundario" onClick={aoFechar}>Cancelar</button>
+          {tipo === 'recusar'
+            ? <BotaoSegurar className="perigo-cheio" aoConfirmar={confirmar} disabled={falta || indo}><X size={16} /> {botao}</BotaoSegurar>
+            : <BotaoAcao className={tipo === 'devolver' ? 'secundario b-devolver' : 'b-aprovar'} aoClicar={confirmar} disabled={falta || indo}>
+              {tipo === 'devolver' ? <CornerUpLeft size={16} /> : <Check size={16} />} {botao}</BotaoAcao>}
+        </div>
+      </div>
+    </Janela>
   )
 }
 

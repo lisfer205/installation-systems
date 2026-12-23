@@ -3,9 +3,11 @@ import { Download, Save, Trash2, TriangleAlert, UsersRound } from 'lucide-react'
 import { msgErro } from '../../comum/supabase'
 import { area, useBora } from '../lib/dados'
 import { baixarPlanilha } from '../lib/planilha'
-import { CampoTexto, Confirmar, Modos } from '../components/Comuns'
+import { CampoTexto, Confirmar, IconeGravar, Modos } from '../components/Comuns'
 import { Filtro } from '../components/Filtros'
+import { BotaoSegurar } from '../../comum/efeitos'
 import ConfigCampos from './ConfigCampos'
+import '../visual-criar.css'
 
 const ABAS = [['Categorias', 'config_listas', Categorias], ['Campos das categorias', 'config_campos', ConfigCampos], ['Parâmetros', 'config_parametros', Parametros], ['Grupos', 'gerenciar_permissoes', Grupos],
   ['Cópia dos dados', 'gerenciar_permissoes', Copia]]
@@ -20,7 +22,7 @@ export default function Configuracoes() {
       <h2>Configurações</h2>
       <p className="sutil">Categorias, campos de cada categoria, parâmetros dos alertas e grupos. Pessoas, senhas, permissões e obras ficam no site principal.</p>
       <Modos abas rotulo="Configurações" valor={aba} aoMudar={setAba} opcoes={abas.map(([nome]) => [nome, nome])} />
-      <Tela />
+      <div key={aba} className="troca"><Tela /></div>
     </>
   )
 }
@@ -37,7 +39,7 @@ function Categorias() {
     <form className="cartao formulario" onSubmit={salvar}>
       <CampoTexto rotulo="Categorias (uma por linha)" linhas={18} valor={texto} aoMudar={setTexto} />
       <p className="sutil pequeno">A ordem daqui é a das listas. Trocar o nome de uma categoria ou tirá-la não muda as demandas já gravadas. Status e prioridades são fixos, porque as regras dependem deles.</p>
-      <button className="com-icone" disabled={gravando}><Save size={16} /> Salvar categorias</button>
+      <button className="com-icone principal" disabled={gravando}><IconeGravar icone={Save} gravando={gravando} /> Salvar categorias</button>
     </form>
   )
 }
@@ -57,7 +59,7 @@ function Parametros() {
       <div className="grade-campos c2">
         {PARAMETROS.map(([k, rotulo, max]) => <CampoTexto key={k} rotulo={rotulo} type="number" min={1} max={max} required valor={valores[k]} aoMudar={v => setValores(x => ({ ...x, [k]: v }))} />)}
       </div>
-      <button className="com-icone" disabled={gravando}><Save size={16} /> Salvar parâmetros</button>
+      <button className="com-icone principal" disabled={gravando}><IconeGravar icone={Save} gravando={gravando} /> Salvar parâmetros</button>
     </form>
   )
 }
@@ -77,7 +79,7 @@ function Grupos() {
       <p className="sutil pequeno">Cada pessoa fica em um grupo só. O líder gerencia as demandas cujo responsável está no grupo, conforme as permissões “Líder de grupo” do perfil dele (o perfil Líder já vem com elas).
         Uma pessoa pode liderar vários grupos. Gestores já gerenciam tudo e não precisam ser líderes.</p>
       {grupos.map(g => <Grupo key={JSON.stringify(g)} g={g} pessoas={pessoas} livres={pessoas.filter(p => g.membros.includes(p.id) || (p.ativo && !emGrupo.includes(p.id)))} />)}
-      {!grupos.length && <p className="cartao">Nenhum grupo ainda. Crie o primeiro abaixo.</p>}
+      {!grupos.length && <p className="nada">Nenhum grupo ainda. Crie o primeiro abaixo.</p>}
       {grupos.length > 0 && sem.length > 0 && <p className="sutil pequeno">Sem grupo: {sem.join(', ')}.</p>}
       <form className="cartao" onSubmit={criar}>
         <CampoTexto rotulo="Novo grupo" valor={novo} aoMudar={setNovo} maxLength={60} placeholder="Ex.: Orçamento" />
@@ -98,7 +100,7 @@ function Grupo({ g, pessoas, livres }) {
     if (r.erro) avisar('erro', r.erro)
   }
   return (
-    <form className="cartao" onSubmit={e => { e.preventDefault(); chamar('salvar_grupo', { p_nome: nome, p_lideres: lideres, p_membros: membros }, `Grupo ${nome.trim()} salvo.`) }}>
+    <form className="cartao grupo-config" onSubmit={e => { e.preventDefault(); chamar('salvar_grupo', { p_nome: nome, p_lideres: lideres, p_membros: membros }, `Grupo ${nome.trim()} salvo.`) }}>
       <p><b>{g.nome}</b> · {g.membros.length} pessoa(s) · líder(es): {daLista.map(p => p.nome).join(', ') || 'nenhum'}</p>
       {daLista.filter(p => p.ativo && !p.lidera).map(p => (
         <p key={p.id} className="aviso"><TriangleAlert size={16} className="na-linha" /> {p.nome} é líder, mas o perfil ({p.perfil}) não tem as permissões de líder de grupo. Mude o perfil para Líder em Pessoas, no site principal.</p>
@@ -113,7 +115,7 @@ function Grupo({ g, pessoas, livres }) {
         <button className="com-icone" disabled={gravando}><Save size={16} /> Salvar grupo</button>
         <Confirmar rotulo="Excluir grupo" icone={Trash2} className="perigo">
           <p>Excluir <b>{g.nome}</b>? As pessoas ficam sem grupo; as demandas não mudam.</p>
-          <button type="button" className="perigo-cheio mini" disabled={gravando} onClick={() => chamar('excluir_grupo', {}, `Grupo ${g.nome} excluído.`)}>Sim, excluir</button>
+          <BotaoSegurar className="perigo-cheio mini" disabled={gravando} aoConfirmar={() => chamar('excluir_grupo', {}, `Grupo ${g.nome} excluído.`)}><Trash2 size={15} /> Segure para excluir</BotaoSegurar>
         </Confirmar>
       </div>
     </form>
@@ -136,7 +138,7 @@ function Copia() {
     <div className="formulario">
       <p>Baixa um Excel com as mesmas abas e colunas da planilha antiga do Google: demandas, histórico, sugestões, listas, parâmetros, campos e grupos.</p>
       <p className="sutil pequeno">Serve para voltar ao programa anterior sem perder o que foi lançado aqui. Não leva senhas nem as anotações, que são de cada pessoa. O arquivo tem nomes e demandas da equipe: guarde em lugar seguro.</p>
-      <button type="button" className="com-icone" disabled={baixando} onClick={baixar}><Download size={16} /> {baixando ? 'Preparando…' : 'Baixar cópia dos dados'}</button>
+      <button type="button" className="com-icone principal" disabled={baixando} onClick={baixar}><IconeGravar icone={Download} gravando={baixando} /> {baixando ? 'Preparando…' : 'Baixar cópia dos dados'}</button>
     </div>
   )
 }

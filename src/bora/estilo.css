@@ -209,3 +209,12 @@ main.bora:has(.anot) { max-width: 1560px; }
 .bora label.check input { flex: none; min-width: 0; }
 .bora form.cartao > p:first-child { margin-top: 0; }
 .bora .colunas { margin-bottom: 1rem; }
+
+/* Mapas a iniciar */
+.bora .grupo-mapas > summary { cursor: pointer; font-weight: 600; }
+.bora .mapa-pendente { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; padding: .55rem 0; border-top: 1px solid var(--borda); }
+.bora .mapa-pendente > span { flex: 1 1 260px; }
+.bora .mapa-pendente small { display: block; color: var(--sutil); }
+.bora .mapa-pendente > input { min-height: 0; width: 18px; height: 18px; }
+.bora .marcar-mapas { position: sticky; top: calc(var(--topo) + .5rem); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.bora .marcar-mapas input { flex: 1 1 180px; }

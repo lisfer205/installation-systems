@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { useBora } from '../lib/dados'
 import { ESTADOS, br, contagemBi, eixoMeses, escolhidosBi, linhasBi, ordemBi, rotuloMes } from '../lib/regras'
 import { Filtro } from '../components/Filtros'
 import { Barras, Legenda, Pedaco, useDica } from '../components/Graficos'
+import '../visual-painel.css'
 
 const COR = { [ESTADOS[0]]: 'bi1', [ESTADOS[1]]: 'bi2', [ESTADOS[2]]: 'bi3' }
 const FILTROS = [['obra', 'Obra', 'Todas'], ['disciplina', 'Disciplina', 'Todas'], ['responsavel', 'Responsável', 'Todos'], ['tipo', 'Tipo do mapa', 'Todas']]
@@ -52,12 +54,15 @@ export default function PainelMapas() {
       </div>
       {!itens.length ? <p className="cartao">Nenhum mapa com esses filtros.</p> : (
         <>
-          <div className="medidas">
+          <div className="medidas cascata">
             {[['Mapas', itens.length, 'Sem os cancelados.'], ['Executados', `${executados} (${Math.round(100 * executados / itens.length)}%)`, 'Status Concluída.'],
               ['Em andamento', n(i => i.estado === 'Em andamento'), 'Em Andamento, Em Revisão e Bloqueada.'], ['Não iniciados', n(i => i.estado === 'Não iniciado')],
-              ['Atrasados', n(i => i.atrasado), 'Não executados com o prazo vencido.']].map(([rotulo, valor, dica]) => <div key={rotulo} title={dica}><span>{rotulo}</span><b>{valor}</b></div>)}
+              ['Atrasados', n(i => i.atrasado), 'Não executados com o prazo vencido.', n(i => i.atrasado) > 0]].map(([rotulo, valor, dica, quente]) => <div key={rotulo} title={dica} className={quente ? 'cor-vermelho quente' : undefined}><span>{rotulo}</span><b>{valor}</b></div>)}
           </div>
-          <p className="sutil pequeno">Clique numa barra para filtrar o resto da tela; clique de novo (ou num espaço vazio) para limpar. Com Shift, escolhe mais de uma.</p>
+          <div className="dica-escolha">
+            <p className="sutil pequeno">Clique numa barra para filtrar o resto da tela; clique de novo (ou num espaço vazio) para limpar. Com Shift, escolhe mais de uma.</p>
+            {(escolhaObra.length > 0 || escolhaMes.length > 0) && <button type="button" className="secundario com-icone" onClick={() => setPontos({ obra: [], mes: [] })}><X size={15} /> Limpar escolha</button>}
+          </div>
           <Legenda itens={ESTADOS.map(s => [s, COR[s]])} />
           <div className="duas-colunas largas">
             <section onClick={() => setPontos(x => ({ ...x, obra: [] }))}>

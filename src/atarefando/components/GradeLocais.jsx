@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { agruparPorAla } from '../lib/alas'
+import '../visual-lancar.css'
 
 // Grade para escolher os locais de uma tarefa, colorida pelo que já foi executado.
 //   nivel: apto | pavimento | torre | verba
@@ -40,7 +41,7 @@ export default function GradeLocais({ locais, nivel, torres: torresServico, exec
     if (e.em_execucao) cls.push('andamento')
     if (selecionados.has(l.id)) cls.push('sel')
     return (
-      <button type="button" key={l.id} className={cls.join(' ')} disabled={!livre(l.id)} onClick={() => alternar([l.id])}
+      <button type="button" key={l.id} className={cls.join(' ')} aria-pressed={selecionados.has(l.id)} disabled={!livre(l.id)} onClick={() => alternar([l.id])}
         title={e.percentual ? `${e.percentual}% lançado${e.em_execucao ? ' (em execução)' : ''}` : 'Livre'}>
         {rotulo ?? l.nome}
         {e.percentual > 0 && e.percentual < 100 && <small>{e.percentual}%</small>}

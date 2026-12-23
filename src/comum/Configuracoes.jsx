@@ -4,6 +4,7 @@ import { useAuth } from './auth'
 import { EscolhaTema } from './tema'
 import { Janela } from './ui'
 import FormSenha from './FormSenha'
+import '../central/visual-adm.css'
 
 export const VERSAO = __VERSAO__
 
@@ -24,6 +25,12 @@ export async function buscarAtualizacao() {
   return true
 }
 
+// Círculo com as iniciais do primeiro e do último nome
+export function Avatar({ nome }) {
+  const partes = nome.trim().split(/\s+/)
+  return <span className="avatar-adm" aria-hidden="true">{(partes[0][0] ?? '') + (partes.length > 1 ? partes.at(-1)[0] : '')}</span>
+}
+
 // children = opções do sistema aberto
 export default function Configuracoes({ aoFechar, children }) {
   const { pessoa, gestor, sair } = useAuth()
@@ -40,10 +47,14 @@ export default function Configuracoes({ aoFechar, children }) {
 
   return (
     <Janela titulo="Configurações" aoFechar={aoFechar}>
+      <div className="janela-adm">
       <section className="cfg">
         <div className="cfg-quem">
+          <Avatar nome={pessoa.nome} />
+          <div>
           <b>{pessoa.nome}</b>
           <span className="sutil">{pessoa.login}{gestor && ' · Gestor da Central'}</span>
+          </div>
         </div>
       </section>
 
@@ -70,6 +81,7 @@ export default function Configuracoes({ aoFechar, children }) {
       </section>
 
       <button type="button" className="sair" onClick={sair}><LogOut size={18} /> Sair</button>
+      </div>
     </Janela>
   )
 }

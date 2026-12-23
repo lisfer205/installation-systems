@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase, msgErro } from '../lib/supabase'
 import { brl0, buscarTudo, normalizar } from '../lib/util'
 import { Janela } from '../../comum/ui'
+import { Carregando } from '../../comum/efeitos'
 
 // Copia uma subapropriação pronta, desta obra ou de outra
 export default function CopiarDe({ rev, apropriacao, aoFechar, aoCopiar }) {
@@ -50,7 +51,7 @@ export default function CopiarDe({ rev, apropriacao, aoFechar, aoCopiar }) {
       </div>
       {origem !== rev.id && <p className="sutil pequeno">De outra obra, vêm os insumos e as quantidades unitárias. Os preços são os da base de hoje. Se o multiplicador não existir aqui, fica como pendência para você escolher.</p>}
       {erro && <p className="erro">{erro}</p>}
-      {!subs ? <p>Carregando…</p> : (
+      {!subs ? <Carregando altura={48} /> : (
         <div className="lista-copiar">
           {lista.slice(0, 80).map(s => (
             <button type="button" key={s.id} disabled={copiando != null} onClick={() => copiar(s)}>

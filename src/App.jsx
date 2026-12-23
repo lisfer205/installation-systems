@@ -5,6 +5,8 @@ import { AuthProvider, useAuth } from './comum/auth'
 import { SistemaProvider } from './comum/sistema'
 import { VERSAO } from './comum/Configuracoes'
 import Topo from './comum/Topo'
+import { useTransicao } from './comum/transicao'
+import { Baloes, Carregando } from './comum/efeitos'
 import Login from './central/Login'
 import PrimeiraSenha from './central/PrimeiraSenha'
 import Inicio from './central/Inicio'
@@ -29,6 +31,7 @@ export default function App() {
       <HashRouter>
         <Portao />
       </HashRouter>
+      <Baloes />
       <span className="versao-app" title={`Versão ${VERSAO}`}>v{VERSAO.split(' ')[0]}</span>
     </AuthProvider>
   )
@@ -39,6 +42,7 @@ const SISTEMAS = {
   atarefando: lazy(() => import('./atarefando')),
   orcai: lazy(() => import('./orcai')),
   bora: lazy(() => import('./bora')),
+  mapas: lazy(() => import('./mapas')),
 }
 
 // Pessoas, Permissões e Obras abrem pela página inicial; Feedbacks, pelo botão do inseto na barra
@@ -78,7 +82,7 @@ function Portao() {
   }
   if (pessoa.senha_provisoria) return <PrimeiraSenha />
   return (
-    <Suspense fallback={<div className="centro">Carregando…</div>}>
+    <Suspense fallback={<main><Carregando /></main>}>
       <Routes>
         {Object.entries(SISTEMAS).map(([id, Sistema]) => (
           <Route key={id} path={`/${id}/*`} element={<SistemaProvider key={id} id={id}><Sistema /></SistemaProvider>} />
@@ -91,16 +95,17 @@ function Portao() {
 
 function Central() {
   const { gestor } = useAuth()
+  const corpo = useTransicao()
   const telas = TELAS.filter(t => gestor || !t.soGestor)
   return (
     <>
       <Topo marca={<>Sistemas da <b>Instalações</b></>} />
-      <main>
+      <div ref={corpo}><main>
         <Routes>
           {telas.map(t => <Route key={t.caminho} path={t.caminho} element={t.elemento} />)}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </main>
+      </main></div>
     </>
   )
 }

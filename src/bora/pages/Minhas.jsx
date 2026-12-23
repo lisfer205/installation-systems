@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Check, CircleCheckBig, Play, Save, ThumbsUp, Undo2 } from 'lucide-react'
+import { Check, CircleCheckBig, Inbox, Play, Save, ThumbsUp, Undo2 } from 'lucide-react'
 import { Janela } from '../../comum/ui'
+import { BotaoAcao, Ima } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import {
   ICONE_SITUACAO, br, brCurta, camposEditaveis, extrasTravados, maisRecente, paraOStatus, podeAndamento, podeCampos,
@@ -26,10 +27,10 @@ export default function Minhas() {
       {atrasadas > 0 ? <p className="erro forte">Você tem {atrasadas} {atrasadas === 1 ? 'demanda' : 'demandas'} sem atualizar há {config.dias_alerta_vermelho} dias ou mais.</p>
         : abertas.length > 0 && <p className="ok forte">Tudo atualizado. Bom trabalho!</p>}
       <Contadores abertas={abertas} />
-      {!abertas.length && <p className="cartao">Você não tem demandas abertas.</p>}
+      {!abertas.length && <p className="cartao vazio"><Inbox size={28} />Você não tem demandas abertas.</p>}
       {abertas.length > 0 && <Modos rotulo="Ver" valor={modo} aoMudar={setModo} opcoes={[['cards', 'Cards'], ['rapida', 'Atualização rápida']]} />}
       {abertas.length > 0 && (modo === 'rapida' ? <AtualizacaoRapida abertas={abertas} /> : (
-        <div className="cards">
+        <div className="cards cascata">
           {abertas.map(e => (
             <CardDemanda key={e.id} e={e} aoAbrir={() => setJanela({ id: e.id })}><BotoesCard e={e} pedir={para => setJanela({ id: e.id, para })} /></CardDemanda>
           ))}
@@ -51,14 +52,20 @@ function BotoesCard({ e, pedir }) {
   async function direto(funcao, args, sucesso) {
     const r = await gravar(funcao, { p_id: e.id, p_versao: e.versao, ...args }, sucesso)
     if (r.erro) avisar('erro', r.erro)
+    return !r.erro
+  }
+  // falta algum campo: só abre a janela, então não mostra o visto
+  const comecar = () => {
+    if (!paraOStatus(camposDa(e.categoria), e, 'Em Andamento').length) return direto('salvar_demanda', { p_alteracoes: { status: 'Em Andamento' } }, `#${e.id} em andamento.`)
+    pedir('Em Andamento')
+    return false
   }
   return (
     <div className="botoes-card">
       {iniciar && (
-        <button type="button" className="secundario mini com-icone" disabled={gravando} title="Muda para Em Andamento." onClick={() => (paraOStatus(camposDa(e.categoria), e, 'Em Andamento').length
-          ? pedir('Em Andamento') : direto('salvar_demanda', { p_alteracoes: { status: 'Em Andamento' } }, `#${e.id} em andamento.`))}><Play size={15} /> Iniciar</button>
+        <BotaoAcao className="secundario mini com-icone" disabled={gravando} title="Muda para Em Andamento." aoClicar={comecar}><Play size={15} /> Iniciar</BotaoAcao>
       )}
-      {checkIn && <button type="button" className="secundario mini com-icone" disabled={gravando} title="Olhei e continua igual: zera os dias sem atualizar." onClick={() => direto('sem_mudanca', {}, `#${e.id}: check-in registrado.`)}><ThumbsUp size={15} /> Sem mudança</button>}
+      {checkIn && <BotaoAcao className="secundario mini com-icone" disabled={gravando} title="Olhei e continua igual: zera os dias sem atualizar." aoClicar={() => direto('sem_mudanca', {}, `#${e.id}: check-in registrado.`)}><ThumbsUp size={15} /> Sem mudança</BotaoAcao>}
       {concluir && <button type="button" className="secundario mini com-icone" title="Pede confirmação e, se faltar algum campo, só o que falta." onClick={() => pedir('Concluída')}><CircleCheckBig size={15} /> Concluir</button>}
     </div>
   )
@@ -84,6 +91,7 @@ function JanelaStatus({ id, para, aoFechar }) {
     if (!r.erro) return aoFechar()
     setErro(r.erro)
     if (r.conflito) atualizar()
+    return false
   }
   return (
     <Janela titulo="Mudar o status" aoFechar={aoFechar} largura={520}>
@@ -103,8 +111,8 @@ function JanelaStatus({ id, para, aoFechar }) {
         </>
       )}
       {erro && <p className="erro">{erro}</p>}
-      <div className="acoes">
-        {!semPermissao && <button type="button" className="com-icone" disabled={gravando} onClick={salvar}><Check size={16} /> {para === 'Concluída' ? 'Concluir' : `Passar para ${para}`}</button>}
+      <div className="acoes barra-salvar">
+        {!semPermissao && <BotaoAcao className="com-icone" disabled={gravando} aoClicar={salvar}><Check size={16} /> {para === 'Concluída' ? 'Concluir' : `Passar para ${para}`}</BotaoAcao>}
         <button type="button" className="secundario" onClick={aoFechar}>Voltar</button>
       </div>
     </Janela>
@@ -138,14 +146,15 @@ function AtualizacaoRapida({ abertas }) {
       if (Object.keys(campos).length) return [{ id: e.id, versao: e.versao, alteracoes: campos }]
       return m.igual ? [{ id: e.id, versao: e.versao, alteracoes: null }] : []
     })
-    if (!itens.length) return avisar('erro', 'Nada mudou na tabela. Altere uma linha ou marque “Sem mudança”.')
+    if (!itens.length) { avisar('erro', 'Nada mudou na tabela. Altere uma linha ou marque “Sem mudança”.'); return false }
     const { erro, data } = await gravar('salvar_varias', { p_itens: itens })
-    if (erro) return avisar('erro', erro)
+    if (erro) { avisar('erro', erro); return false }
     if (data.gravadas.length) avisar('ok', `${data.gravadas.length} demanda(s) salva(s).`)
     if (data.conflitos.length) avisar('erro', `Não gravadas porque mudaram enquanto a tela estava aberta: ${data.conflitos.map(i => `#${i}`).join(', ')}. Confira e salve de novo.`)
     Object.entries(data.erros).forEach(([id, texto]) => avisar('erro', `#${id} não foi salva: ${texto}`))
     // o que não deu para salvar continua digitado
     setMudou(m => Object.fromEntries(Object.entries(m).filter(([id]) => id in data.erros)))
+    return !data.conflitos.length && !Object.keys(data.erros).length
   }
   return (
     <>
@@ -156,10 +165,11 @@ function AtualizacaoRapida({ abertas }) {
           <tbody>
             {linhas.map(e => {
               const v = { ...e, ...mudou[e.id] }
+              const mudada = v.igual || EDITAVEIS.some(k => (v[k] ?? '').trim() !== (e[k] ?? '').trim())
               return (
-                <tr key={e.id}>
+                <tr key={e.id} className={mudada ? 'marcada' : ''}>
                   <td>{e.id}</td><td className="titulo">{e.titulo}</td><td className="prazo">{ICONE_SITUACAO[e.situacao]} {brCurta(e.prazo) || '—'}</td>
-                  <td className="centro-td"><input type="checkbox" aria-label={`Sem mudança na #${e.id}`} checked={Boolean(v.igual)} onChange={x => mudar(e.id, 'igual', x.target.checked)} /></td>
+                  <td className="centro-td"><label className="alvo"><input type="checkbox" aria-label={`Sem mudança na #${e.id}`} checked={Boolean(v.igual)} onChange={x => mudar(e.id, 'igual', x.target.checked)} /></label></td>
                   <td><select aria-label={`Status da #${e.id}`} value={v.status} onChange={x => mudar(e.id, 'status', x.target.value)}>{statusPermitidos(u, e).map(s => <option key={s}>{s}</option>)}</select></td>
                   <td><input className="larga" aria-label={`Observações da #${e.id}`} value={v.observacoes} onChange={x => mudar(e.id, 'observacoes', x.target.value)} /></td>
                   <td><input aria-label={`Aguardando quem na #${e.id}`} maxLength={120} value={v.aguardando_quem} onChange={x => mudar(e.id, 'aguardando_quem', x.target.value)} /></td>
@@ -169,7 +179,7 @@ function AtualizacaoRapida({ abertas }) {
           </tbody>
         </table>
       </div>
-      <button type="button" className="com-icone salvar-tudo" disabled={gravando} onClick={salvar}><Save size={16} /> Salvar tudo</button>
+      <Ima><BotaoAcao className="com-icone salvar-tudo" disabled={gravando} aoClicar={salvar}><Save size={16} /> Salvar tudo</BotaoAcao></Ima>
     </>
   )
 }
@@ -179,13 +189,14 @@ function Encerradas({ lista }) {
   async function reabrir(e) {
     const r = await gravar('salvar_demanda', { p_id: e.id, p_alteracoes: { status: 'Em Andamento' }, p_versao: e.versao }, `#${e.id} reaberta.`)
     if (r.erro) avisar('erro', r.erro)
+    return !r.erro
   }
   return (
     <details className="cartao dobra">
       <summary>Concluídas e canceladas ({lista.length})</summary>
       {lista.slice(0, 50).map(e => (
         <ItemLista key={e.id} e={e} motivo={`${e.status}${e.data_conclusao ? ` em ${br(e.data_conclusao)}` : ''}`}>
-          {e.status === 'Concluída' && podeMudarStatus(u, e, 'Em Andamento') && <button type="button" className="link com-icone" disabled={gravando} onClick={() => reabrir(e)}><Undo2 size={14} /> Reabrir</button>}
+          {e.status === 'Concluída' && podeMudarStatus(u, e, 'Em Andamento') && <BotaoAcao className="link com-icone" disabled={gravando} aoClicar={() => reabrir(e)}><Undo2 size={14} /> Reabrir</BotaoAcao>}
         </ItemLista>
       ))}
     </details>

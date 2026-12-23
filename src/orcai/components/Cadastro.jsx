@@ -3,6 +3,8 @@ import { Pencil, Plus } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { normalizar, num, paraNumero, paraTexto } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
+import { CampoBusca } from './Visual'
+import { Carregando } from '../../comum/efeitos'
 
 // Lista com busca e janela de edição, para as tabelas simples da base.
 // campos: [{ chave, nome, tipo: 'texto' | 'numero' | 'escolha', opcoes, mostra, obrigatorio, dica, largo, soJanela }]
@@ -17,7 +19,7 @@ export default function Cadastro({ tabela, ordem = 'nome', campos, novo, edita, 
   }, [tabela, ordem])
   useEffect(() => { carregar() }, [carregar])
   if (erro) return <p className="erro">{erro}</p>
-  if (!lista) return <p>Carregando…</p>
+  if (!lista) return <Carregando linhas={6} altura={42} />
   const valor = (c, l) => (c.mostra ? c.mostra(l) : c.tipo === 'numero' ? (l[c.chave] == null ? '–' : num(l[c.chave])) : c.tipo === 'escolha' ? c.opcoes.find(o => String(o.id) === String(l[c.chave]))?.nome ?? '–' : l[c.chave])
   const palavras = normalizar(texto).split(' ').filter(Boolean)
   const visiveis = lista.filter(l => palavras.every(p => normalizar(campos.map(c => (c.tipo === 'numero' ? '' : c.tipo === 'escolha' ? valor(c, l) : l[c.chave])).join(' ')).includes(p)))
@@ -26,7 +28,7 @@ export default function Cadastro({ tabela, ordem = 'nome', campos, novo, edita, 
     <>
       {explica && <p className="sutil pequeno">{explica}</p>}
       <div className="linha">
-        {lista.length > 12 && <input className="busca" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Procurar…" aria-label="Procurar" />}
+        {lista.length > 12 && <CampoBusca className="busca" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Procurar…" aria-label="Procurar" />}
         {edita && <button className="com-icone" onClick={() => setJanela(novo)}><Plus size={17} /> {rotuloNovo}</button>}
       </div>
       <div className="tabela-rolavel">

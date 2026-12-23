@@ -3,7 +3,8 @@ import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Lock, Pencil, Plus, Save }
 import { BotaoIcone, Chave } from '../../comum/ui'
 import { useBora } from '../lib/dados'
 import { COM_VALOR, DATAS_INICIO, OPERADORES, TIPOS, regrasDoCampo, rotuloCampo, textoDiasFarol } from '../lib/regras'
-import { Campo, CampoEscolha, CampoTexto, Modos } from '../components/Comuns'
+import { Campo, CampoEscolha, CampoTexto, IconeGravar, Modos } from '../components/Comuns'
+import '../visual-criar.css'
 
 const deObjeto = o => Object.entries(o).map(([id, nome]) => ({ id, nome }))
 
@@ -26,7 +27,7 @@ export default function ConfigCampos() {
     <div className="formulario">
       <p className="sutil pequeno">Cada categoria pode ter campos próprios (ex.: Mapa). Eles aparecem nos formulários das demandas dessa categoria e entram no Excel exportado.</p>
       <CampoEscolha rotulo="Categoria" valor={categoria} aoMudar={setCategoria} obrigatorio opcoes={todas.map(c => ({ id: c, nome: quantos(c) ? `${c} (${quantos(c)} campos)` : c }))} />
-      {!lista.length && <p className="cartao">{categoria} ainda não tem campos próprios.</p>}
+      {!lista.length && <p className="nada">{categoria} ainda não tem campos próprios.</p>}
       {lista.map((c, i) => {
         const regras = regrasDoCampo(c, lista)
         return (
@@ -47,7 +48,7 @@ export default function ConfigCampos() {
           </div>
         )
       })}
-      <button type="button" className="com-icone" onClick={() => setEditando('novo')}><Plus size={16} /> Novo campo</button>
+      <button type="button" className="com-icone principal" onClick={() => setEditando('novo')}><Plus size={16} /> Novo campo</button>
     </div>
   )
 }
@@ -74,7 +75,7 @@ function FormCampo({ categoria, alvo, outros, aoFechar }) {
     if (r.erro) setErro(r.erro); else aoFechar()
   }
   return (
-    <form className="cartao formulario" onSubmit={salvar}>
+    <form className="cartao formulario troca" onSubmit={salvar}>
       <h3>{alvo ? `Editar “${alvo.rotulo}”` : `Novo campo em ${categoria}`}</h3>
       <div className="grade-campos c2">
         <CampoTexto rotulo="Nome do campo *" valor={c.rotulo} aoMudar={v => mudar({ rotulo: v })} maxLength={60} />
@@ -135,7 +136,7 @@ function FormCampo({ categoria, alvo, outros, aoFechar }) {
       )}
       {erro && <p className="erro">{erro}</p>}
       <div className="acoes">
-        <button className="com-icone" disabled={gravando}><Save size={16} /> Salvar campo</button>
+        <button className="com-icone principal" disabled={gravando}><IconeGravar icone={Save} gravando={gravando} /> Salvar campo</button>
         <button type="button" className="secundario" onClick={aoFechar}>Cancelar</button>
       </div>
     </form>

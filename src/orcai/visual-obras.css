@@ -1,0 +1,104 @@
+/* Visual das telas de obras, resumo, dados, pendências e base de preços.
+   Usa main.orcai porque este arquivo entra antes do estilo.css do sistema e precisa valer mais que ele. */
+
+main.orcai .titulo-linha > .ima { margin-left: auto; }
+
+/* Lista de obras: o total manda, o resto apoia */
+main.orcai .cartao.obra > a { height: 100%; min-height: 150px; border-radius: inherit; }
+main.orcai .cartao.obra b { padding-right: 2.4rem; line-height: 1.25; }
+main.orcai .cartao.obra > button.icone { width: 40px; height: 40px; top: .5rem; }
+main.orcai .cartao.obra .valor-grande { font-size: 1.7rem; font-weight: 700; line-height: 1.2; color: var(--azul); }
+main.orcai .cartao.obra .pendente { align-self: flex-start; margin-top: auto; padding: .1rem .6rem; border-radius: 99px; background: var(--amarelo); }
+main.orcai .painel.excluir { background: var(--erro-fundo); }
+main.orcai .painel.excluir p { margin-top: 0; }
+
+/* Cabeçalho da obra e abas */
+main.orcai .cabeca-obra .voltar { align-items: center; justify-content: center; width: 40px; height: 40px; transition: background-color var(--rapido); }
+main.orcai .cabeca-obra .numeros { align-items: flex-end; gap: .4rem 0; }
+main.orcai .cabeca-obra .numeros > div { padding: 0 .9rem; border-left: 1px solid var(--borda); }
+main.orcai .cabeca-obra .numeros > div:first-child { border-left: 0; }
+main.orcai .cabeca-obra .numeros > .forte { padding-right: 0; }
+main.orcai .cabeca-obra .numeros .forte dd { font-size: 1.45rem; line-height: 1.15; color: var(--azul); }
+main.orcai .abas-obra a { position: relative; display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; border-radius: 8px 8px 0 0; }
+main.orcai .abas-obra a:hover { color: var(--azul); background: var(--azul-claro); }
+main.orcai .abas-obra a:focus-visible { outline-offset: -2px; }
+
+/* Resumo: total grande à esquerda, os quatro números ao lado */
+main.orcai .resumo-bloco { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 2.2rem; box-shadow: var(--sombra-1); }
+main.orcai .resumo-bloco > :is(h3, p) { grid-column: 1 / -1; }
+main.orcai .resumo-total { font-size: clamp(2.1rem, 3.4vw, 2.9rem); font-weight: 700; line-height: 1.1; color: var(--azul); font-variant-numeric: tabular-nums; animation: surgir var(--medio) ease-out; }
+main.orcai .resumo-total .sutil { display: block; margin-top: .25rem; }
+main.orcai .resumo-bloco .resumo-numeros { max-width: none; margin: 0; gap: .6rem 0; animation: surgir var(--medio) ease-out; }
+main.orcai .resumo-numeros > div { padding-left: 1rem; border-left: 1px solid var(--borda); }
+main.orcai .resumo-numeros dd { font-size: 1.35rem; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
+main.orcai .resumo-filtro .segmentos button { min-height: 42px; }
+
+/* Barras: o espaço do valor fica reservado, para a maior barra não encolher e a proporção ser exata */
+@keyframes crescer { from { transform: scaleX(0); } }
+main.orcai .barras .barra-trilho { padding-right: 5.8rem; }
+main.orcai .barras .barra { flex: none; margin: 0; background: none; border-radius: 0 4px 4px 0; transform-origin: left; animation: crescer var(--medio) var(--suave); }
+main.orcai .barras .barra-valor { font-size: .85rem; font-weight: 600; color: var(--texto); }
+main.orcai .barras .dica { animation: surgir var(--rapido) ease-out; }
+
+/* Tabelas de leitura */
+main.orcai :is(.tabela-resumo, .parte-base .tabela-rolavel) tbody tr:hover td { background: var(--fundo); }
+main.orcai .tabela-resumo td.forte { font-size: 1rem; font-weight: 700; }
+main.orcai .tabela-resumo td a { text-decoration-color: var(--borda); text-underline-offset: 3px; }
+main.orcai .tabela-resumo td a:hover { color: var(--azul); text-decoration-color: currentColor; }
+main.orcai .tabela-resumo tfoot td { position: sticky; bottom: 0; background: var(--cabecalho-tabela); }
+
+/* Dados da obra */
+main.orcai .dados-obra .parametro { transition: background-color var(--rapido); }
+main.orcai .dados-obra .parametro:is(:hover, :focus-within) { background: var(--fundo); }
+main.orcai .dados-obra .grade-param h4 { color: var(--azul); }
+main.orcai .dados-obra button.secundario.mini { min-height: 36px; margin: .6rem 0 0; }
+/* o aviso "Segure para confirmar" abre para a esquerda: no fim da linha ele seria cortado */
+main.orcai .dados-obra .segurar.icone .segurar-dica { left: auto; right: 0; translate: none; }
+
+/* Pendências */
+main.orcai .grupo-pend { padding: 0; }
+main.orcai .grupo-pend.grave { border-left: 4px solid var(--vermelho); }
+main.orcai .grupo-pend summary { min-height: 48px; padding: .5rem 1rem; border-radius: var(--raio); transition: background-color var(--rapido); }
+main.orcai .grupo-pend summary:hover { background: var(--fundo); }
+main.orcai .grupo-pend summary .seta { flex: none; color: var(--sutil); transform: rotate(-90deg); transition: transform var(--medio) var(--suave); }
+main.orcai .grupo-pend[open] summary .seta { transform: none; }
+main.orcai .grupo-pend ul { margin: 0; padding: 0 1rem .8rem; }
+main.orcai .grupo-pend li { padding: .15rem 0; }
+main.orcai .grupo-pend li a { padding: .3rem .4rem; border-radius: 6px; transition: background-color var(--rapido); }
+main.orcai .grupo-pend li a:hover { background: var(--azul-claro); }
+main.orcai .grupo-pend li .sutil { padding: 0 .4rem .2rem; }
+
+/* Base de preços: só opacidade na troca de aba, porque há janelas aqui dentro */
+main.orcai .parte-base { animation: surgir var(--medio) ease-out; }
+main.orcai .busca-base { position: relative; flex: 1; min-width: 200px; }
+main.orcai .busca-base svg { position: absolute; left: .7rem; top: 50%; margin-top: -9px; color: var(--sutil); pointer-events: none; }
+main.orcai .busca-base input { width: 100%; padding-left: 2.3rem; }
+main.orcai .parte-base .chip { min-height: 32px; padding: .2rem .75rem; }
+main.orcai .parte-base .chip:not(.ligado):hover { border-color: var(--azul); color: var(--azul); filter: none; }
+main.orcai .parte-base td.fim button.icone { width: 32px; height: 32px; }
+
+@media (max-width: 900px) {
+  main.orcai .cabeca-obra .numeros { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; width: 100%; gap: .4rem .8rem; }
+  main.orcai .cabeca-obra .numeros > div { padding: 0; border: 0; }
+  main.orcai .cabeca-obra .numeros > .forte { order: -1; grid-column: 1 / -1; }
+  main.orcai .resumo-bloco { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  main.orcai .resumo-bloco > p { margin: -.6rem 0 0; }
+}
+@media (max-width: 700px) {
+  main.orcai .resumo-numeros { grid-template-columns: 1fr 1fr; }
+  main.orcai .resumo-numeros dd { font-size: 1.2rem; }
+  main.orcai .resumo-filtro .segmentos { width: 100%; }
+  main.orcai .resumo-filtro .segmentos button { padding: .35rem .5rem; white-space: normal; line-height: 1.15; }
+  main.orcai .abas-obra svg { display: none; }
+}
+/* Dedo no lugar do mouse: alvos maiores */
+@media (max-width: 700px), (pointer: coarse) {
+  main.orcai .dados-obra :is(.parametro input, .parametro button, button.secundario.mini) { min-height: 40px; }
+  main.orcai .dados-obra .parametro button.icone { min-width: 40px; }
+  main.orcai .dados-obra .tabela-itens input { min-height: 36px; }
+  main.orcai :is(.dados-obra, .parte-base) td.fim button.icone { width: 36px; height: 36px; }
+  main.orcai .parte-base :is(.chip, button.mini), main.orcai .segmentos.rola button { min-height: 40px; }
+  main.orcai .grupo-pend li a { display: flex; align-items: center; min-height: 40px; }
+  main.orcai .tabela-resumo td a { display: inline-flex; align-items: center; min-height: 36px; }
+  main.orcai .barras li { padding-block: 7px; }
+}

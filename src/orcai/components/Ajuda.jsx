@@ -4,6 +4,7 @@ import { BookOpenText, Pencil } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { BotaoIcone, Janela } from '../../comum/ui'
+import { BotaoAcao, Carregando } from '../../comum/efeitos'
 
 // Botão do "manual" de cada apropriação: o que entra, em que locais, o que vai em outra.
 // O texto é da lista padrão (vale para todas as obras). Todos leem; só o gestor edita.
@@ -41,7 +42,7 @@ function JanelaAjuda({ apr, usuarios, aoFechar }) {
   async function salvar() {
     setSalvando(true); setErro('')
     const { error } = await supabase.rpc('salvar_ajuda', { p_padrao: apr.padrao_id, p_texto: texto })
-    if (error) { setSalvando(false); return setErro(msgErro(error)) }
+    if (error) { setSalvando(false); setErro(msgErro(error)); return false }
     // recarrega para mostrar o texto, quem e quando, como o banco gravou
     const r = await supabase.from('apropriacoes_padrao').select('ajuda,ajuda_em,ajuda_por').eq('id', apr.padrao_id).single()
     setSalvando(false)
@@ -53,7 +54,7 @@ function JanelaAjuda({ apr, usuarios, aoFechar }) {
   return (
     <Janela titulo={`${apr.numero} ${apr.nome}`} aoFechar={fechar} largura={680}>
       <div className="ajuda-apr">
-        {!dado ? <p>Carregando…</p>
+        {!dado ? <Carregando altura={42} />
           : !apr.padrao_id ? <p className="sutil">Esta apropriação foi criada só nesta obra e não está na lista padrão, por isso não tem explicação.</p>
           : editando ? (
             <>
@@ -61,7 +62,7 @@ function JanelaAjuda({ apr, usuarios, aoFechar }) {
               <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={18} autoFocus aria-label="Texto da ajuda" />
               {erro && <p className="erro">{erro}</p>}
               <div className="acoes">
-                <button type="button" onClick={salvar} disabled={salvando || !mudou}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+                <BotaoAcao aoClicar={salvar} disabled={!mudou}>Salvar</BotaoAcao>
                 <button type="button" className="secundario" onClick={() => { setEditando(false); setErro('') }} disabled={salvando}>Cancelar</button>
               </div>
             </>

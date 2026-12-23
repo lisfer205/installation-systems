@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { ListPlus } from 'lucide-react'
+import { BotaoAcao, Ima } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import { AJUDA_INICIO_PREVISTO, PRIORIDADES, brCurta, paraQuemCriar } from '../lib/regras'
 import { CampoData, CampoEscolha, CampoTexto, Modos } from '../components/Comuns'
 import { EditorCampos, nomesDeTexto } from '../components/CamposCategoria'
 import Varias from './Varias'
+import '../visual-criar.css'
 
 export default function Nova() {
   const { u, meusGrupos } = useBora()
@@ -16,8 +18,8 @@ export default function Nova() {
       {!u.pode('criar') && <p className="sutil pequeno">Como líder, você cria demandas para as pessoas do seu grupo ({meusGrupos}).</p>}
       <Modos abas rotulo="Como criar" valor={aba} aoMudar={setAba} opcoes={[['uma', 'Uma demanda'], ['varias', 'Criar várias']]} />
       {/* as duas ficam montadas: trocar de aba não apaga o que foi digitado */}
-      <div hidden={aba !== 'uma'}><Uma /></div>
-      <div hidden={aba !== 'varias'}><Varias /></div>
+      <div className="troca" hidden={aba !== 'uma'}><Uma /></div>
+      <div className="troca" hidden={aba !== 'varias'}><Varias /></div>
     </>
   )
 }
@@ -59,7 +61,7 @@ function Uma() {
     if (u.pode('editar_etapas')) p.etapas = nomesDeTexto(etapas).map(etapa => ({ etapa, feito: false }))
     const r = await gravar('criar_demanda', { p })
     setErro(r.erro ?? '')
-    if (r.erro) return
+    if (r.erro) return false
     avisar('ok', `Demanda #${r.data} criada para ${nomeDe(v.responsavel)}.`)
     // mantém obra, categoria, responsável, prioridade e datas, para cadastrar em série
     setV({ ...v, titulo: '', descricao: '' })
@@ -72,8 +74,10 @@ function Uma() {
   return (
     <div className="cartao formulario">
       {u.pode('duplicar') && (
-        <CampoEscolha rotulo="Duplicar uma demanda existente (opcional)" valor={origem} aoMudar={duplicar} vazio="Escolha para copiar os campos"
-          opcoes={[...demandas].reverse().map(e => ({ id: String(e.id), nome: rotuloDemanda(e, nomeDe) }))} />
+        <div className="duplicar">
+          <CampoEscolha rotulo="Duplicar uma demanda existente (opcional)" valor={origem} aoMudar={duplicar} vazio="Escolha para copiar os campos"
+            opcoes={[...demandas].reverse().map(e => ({ id: String(e.id), nome: rotuloDemanda(e, nomeDe) }))} />
+        </div>
       )}
       <CampoTexto rotulo="Título *" valor={v.titulo} aoMudar={x => mudar('titulo', x)} maxLength={150} ajuda="Fica em letras maiúsculas ao salvar." />
       <div className="grade-campos c2">
@@ -101,7 +105,7 @@ function Uma() {
         </div>
       )}
       {erro && <p className="erro">{erro}</p>}
-      <button type="button" className="com-icone" disabled={gravando} onClick={criar}><ListPlus size={16} /> Criar demanda</button>
+      <Ima><BotaoAcao className="principal" disabled={gravando} aoClicar={criar}><ListPlus size={16} /> Criar demanda</BotaoAcao></Ima>
     </div>
   )
 }

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Pencil, Trash2, X } from 'lucide-react'
+import { Lightbulb, Pencil, Trash2, X } from 'lucide-react'
+import { BotaoSegurar } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import { brHora, podeSugerirEdicao } from '../lib/regras'
 import { CampoEscolha, CardDemanda, Confirmar, Etiqueta, Modos } from '../components/Comuns'
 import { COR_SUGESTAO, FormProposta, camposDaProposta, useTextos } from '../components/Proposta'
 import { rotuloDemanda } from './Nova'
+import '../visual-criar.css'
 
 export default function Sugerir() {
   const { u, sugestoes, responsaveis, gravar, avisar } = useBora()
@@ -40,9 +42,9 @@ export default function Sugerir() {
         <>
           <Modos rotulo="O que você quer fazer?" valor={modo} aoMudar={setModo} opcoes={modos} />
           {devolvidas > 0 && modo !== 'minhas' && <p className="aviso">{devolvidas} sugestão(ões) sua(s) foi(ram) reprovada(s). Veja o motivo em “Minhas sugestões”.</p>}
-          {modo === 'nova' && <FormProposta key={rodada} tipo="criacao" pessoas={responsaveis} botao="Enviar sugestão" aoEnviar={p => enviar('sugerir_criacao', { p }, 'Sugestão enviada para o gestor.')} />}
-          {modo === 'alterar' && <Alterar key={rodada} inicial={rodada ? '' : vindoDe} enviar={enviar} />}
-          {modo === 'minhas' && (minhas.length ? minhas.map(s => <MinhaSugestao key={s.id} s={s} aoEditar={() => setEditando(s.id)} />) : <p className="cartao">Você ainda não fez nenhuma sugestão.</p>)}
+          {modo === 'nova' && <div className="troca"><FormProposta key={rodada} tipo="criacao" pessoas={responsaveis} botao="Enviar sugestão" aoEnviar={p => enviar('sugerir_criacao', { p }, 'Sugestão enviada para o gestor.')} /></div>}
+          {modo === 'alterar' && <div className="troca"><Alterar key={rodada} inicial={rodada ? '' : vindoDe} enviar={enviar} /></div>}
+          {modo === 'minhas' && (minhas.length ? <div className="cascata">{minhas.map(s => <MinhaSugestao key={s.id} s={s} aoEditar={() => setEditando(s.id)} />)}</div> : <p className="nada"><Lightbulb size={26} /> Você ainda não fez nenhuma sugestão.</p>)}
         </>
       )}
     </>
@@ -53,7 +55,7 @@ function Alterar({ inicial, enviar }) {
   const { u, demandas, porId, nomeDe, responsaveis } = useBora()
   const elegiveis = demandas.filter(e => podeSugerirEdicao(u, e)).sort((a, b) => (b.responsavel === u.id) - (a.responsavel === u.id) || b.id - a.id)
   const [id, setId] = useState(elegiveis.some(e => String(e.id) === inicial) ? inicial : '')
-  if (!elegiveis.length) return <p className="cartao">Não há demandas abertas em que você possa sugerir alterações.</p>
+  if (!elegiveis.length) return <p className="nada">Não há demandas abertas em que você possa sugerir alterações.</p>
   const e = porId[id]
   return (
     <>
@@ -83,7 +85,7 @@ function EditarSugestao({ s, enviar, aoSair }) {
             aoEnviar={(p, p_motivo) => enviar('editar_sugestao', { p_id: s.id, p, p_motivo, p_versao: s.versao }, `Sugestão #${s.id} salva.`)} />
         </>
       )}
-      <button type="button" className="link com-icone" onClick={aoSair}><X size={15} /> Cancelar edição</button>
+      <button type="button" className="link com-icone sair-edicao" onClick={aoSair}><X size={15} /> Cancelar edição</button>
     </>
   )
 }
@@ -103,20 +105,20 @@ function MinhaSugestao({ s, aoEditar }) {
     if (r.erro) avisar('erro', r.erro)
   }
   return (
-    <section className="cartao">
+    <section className={`cartao sugestao cor-${COR_SUGESTAO[s.situacao] ?? 'cinza'}`}>
       <h4>#{s.id} · {s.tipo === 'criacao' ? `Nova demanda: ${s.valores.titulo}` : `Alteração na #${s.demanda_id}: ${s.titulo_demanda ?? '(excluída)'}`} <Etiqueta texto={s.situacao} cor={COR_SUGESTAO[s.situacao]} /></h4>
       <p className="sutil pequeno">Enviada em {brHora(s.criada_em)}</p>
-      {linhas(s.valores)}
+      <div className="dados-sugestao">{linhas(s.valores)}</div>
       {s.motivo && <p className="quebra"><b>Motivo:</b> {s.motivo}</p>}
       {reprovada && <p className="erro quebra">Reprovada por {s.decidido_por}: {s.comentario}</p>}
       {s.situacao.startsWith('Aprovada') && <p className="ok quebra">{s.situacao} por {s.decidido_por} em {brHora(s.decidido_em).slice(0, 10)}{s.comentario && `: ${s.comentario}`}</p>}
-      {s.situacao === 'Aprovada com ajustes' && s.valores_aplicados && <><b>Como ficou:</b>{camposDaProposta(s.valores_aplicados).map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, s.valores_aplicados[k])}</div>)}</>}
+      {s.situacao === 'Aprovada com ajustes' && s.valores_aplicados && <><b>Como ficou:</b><div className="dados-sugestao">{camposDaProposta(s.valores_aplicados).map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, s.valores_aplicados[k])}</div>)}</div></>}
       {(reprovada || s.situacao === 'Pendente') && (
-        <div className="acoes espaco quebra-linha">
+        <div className="acoes espaco quebra-linha decisao">
           <button type="button" className="secundario mini com-icone" onClick={aoEditar}><Pencil size={15} /> {reprovada ? 'Corrigir e reenviar' : 'Editar'}</button>
           <Confirmar rotulo="Excluir" icone={Trash2} className="perigo mini">
             <p>Excluir a sugestão <b>#{s.id}</b>?</p>
-            <button type="button" className="perigo-cheio mini" disabled={gravando} onClick={excluir}>Sim, excluir</button>
+            <BotaoSegurar className="perigo-cheio mini" disabled={gravando} aoConfirmar={excluir}><Trash2 size={15} /> Segure para excluir</BotaoSegurar>
           </Confirmar>
         </div>
       )}

@@ -1,0 +1,77 @@
+/* Criar, sugerir e configurar: Nova demanda, Criar várias, Sugerir, Sugestões e Configurações do Bora Instal.
+   Começa por main.bora para valer sobre o estilo.css, que entra depois. O movimento vem de src/movimento.css. */
+
+/* troca de aba ou de modo: o conteúdo entra suave (sem transform no fim, para não prender as listas suspensas) */
+main.bora .troca:not([hidden]) { animation: subir var(--medio) var(--suave) backwards; }
+
+/* ação principal de cada formulário */
+main.bora button.principal { min-height: 44px; padding-inline: 1.4rem; font-weight: 600; box-shadow: var(--sombra-1); }
+main.bora button.principal:disabled { box-shadow: none; }
+main.bora .formulario > :is(.ima, button.principal) { margin-top: .4rem; }
+main.bora .formulario > :is(.aviso, .erro) { animation: surgir var(--medio) ease-out; }
+
+/* duplicar: atalho opcional, separado dos campos da demanda */
+main.bora .duplicar { padding: .6rem .8rem .2rem; margin-bottom: .9rem; border: 1px dashed var(--borda); border-radius: var(--raio); }
+
+/* criar várias */
+main.bora .linha-lote { box-shadow: var(--sombra-1); animation: subir var(--medio) var(--suave) backwards; transition: border-color var(--rapido), box-shadow var(--medio); }
+main.bora .linha-lote:focus-within { border-color: var(--azul); box-shadow: var(--sombra-2); }
+main.bora .dobra-gerar > summary, main.bora .linha-tempo > summary { display: flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0; border-radius: 8px; list-style: none; }
+main.bora :is(.dobra-gerar, .linha-tempo) > summary::-webkit-details-marker { display: none; }
+main.bora :is(.dobra-gerar, .linha-tempo) > summary:hover { color: var(--azul); }
+main.bora :is(.dobra-gerar, .linha-tempo) .seta { flex: none; margin-left: auto; transition: transform var(--medio) var(--suave); }
+main.bora .linha-tempo .seta { margin-left: 0; }
+main.bora :is(.dobra-gerar, .linha-tempo)[open] .seta { transform: rotate(180deg); }
+main.bora .dobra-gerar { padding-block: .35rem; }
+main.bora .dobra-gerar[open] { padding-bottom: .9rem; }
+main.bora .datas-linha > summary { display: flex; align-items: center; gap: .3rem; min-height: 36px; margin-bottom: .1rem; padding: 0 .5rem; margin-left: -.5rem; border-radius: 8px; list-style: none; transition: background-color var(--rapido); }
+main.bora .datas-linha > summary::-webkit-details-marker { display: none; }
+main.bora .datas-linha > summary:hover { background: var(--azul-claro); }
+main.bora .fim-lote { align-items: center; }
+main.bora .fim-lote button { min-height: 38px; margin-left: 0; }
+main.bora .lote-topo button.icone { min-width: 36px; min-height: 36px; }
+main.bora .resumo-lote > span { animation: surgir var(--medio) ease-out; }
+/* com muitas linhas, o botão de criar (e o erro, se houver) fica sempre à vista no pé da tela */
+main.bora .pe-lote { position: sticky; bottom: 0; z-index: 6; padding: .6rem 0; background: var(--fundo); border-top: 1px solid var(--borda); }
+main.bora .pe-lote .erro { max-height: 30vh; overflow-y: auto; margin: 0 0 .6rem; }
+
+/* sugestões: a cor da borda diz a situação; a etiqueta repete em texto */
+main.bora .sugestao { border-left: 4px solid var(--c); box-shadow: var(--sombra-1); }
+main.bora .sugestao > h4 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; overflow-wrap: anywhere; }
+main.bora .sugestao > h4 .etiqueta { margin-left: auto; }
+main.bora .sugestao > h4 + p { margin-top: 0; }
+main.bora .dados-sugestao { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: .35rem 1.2rem; margin: .4rem 0; }
+main.bora .dados-sugestao > div { min-width: 0; }
+main.bora .dados-sugestao > div > b { font-weight: 400; color: var(--sutil); }
+main.bora .decisao { gap: .5rem; padding-top: .8rem; border-top: 1px solid var(--borda); }
+main.bora .decisao > button, main.bora .decisao > .confirmar > button { min-height: 38px; padding-block: .3rem; margin: 0; padding-inline: .9rem; }
+main.bora .decisao > button.aprovar { font-weight: 600; padding-inline: 1.2rem; }
+main.bora form.painel { margin: .8rem 0 0; animation: subir var(--medio) var(--suave) backwards; }
+main.bora form.painel .sutil { color: var(--texto); }
+
+/* lista vazia, com o mesmo texto de antes */
+main.bora .nada { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.8rem 1rem; text-align: center; color: var(--sutil); border: 1px dashed var(--borda); border-radius: var(--raio); animation: surgir var(--medio) ease-out; }
+main.bora .nada.bom svg { color: var(--verde); }
+
+/* configurações */
+main.bora .campo-config { transition: border-color var(--rapido), box-shadow var(--medio); }
+main.bora .campo-config > span button.icone { min-width: 36px; min-height: 36px; }
+main.bora .campo-config button.icone:disabled { opacity: .35; }
+main.bora .grupo-config { box-shadow: var(--sombra-1); }
+@media (hover: hover) { main.bora .campo-config:hover { border-color: var(--azul); box-shadow: var(--sombra-1); } }
+
+@media (max-width: 700px) {
+  main.bora :is(.formulario, .painel, .pe-lote) .ima { display: block; }
+  main.bora button.principal { width: 100%; }
+  main.bora .acoes > button.principal { width: auto; flex: 1; }
+  main.bora .acoes > button.principal ~ button { min-height: 44px; }
+  main.bora .campo-config { gap: .2rem; }
+  main.bora .campo-config > span { justify-content: flex-end; }
+  main.bora .campo-config > span button.icone, main.bora .lote-topo button.icone { min-width: 42px; min-height: 42px; }
+  main.bora .datas-linha > summary { min-height: 40px; }
+  main.bora .fim-lote button, main.bora .fim-lote button.mini { min-height: 42px; }
+  main.bora .decisao > button, main.bora .decisao > .confirmar > button { min-height: 42px; }
+  main.bora .decisao > button.aprovar { flex: 1 1 100%; }
+  main.bora .decisao .confirmar .painel button { min-height: 42px; }
+  main.bora .sair-edicao { min-height: 42px; }
+}

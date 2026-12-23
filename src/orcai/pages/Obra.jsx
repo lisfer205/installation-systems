@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { ChevronLeft, Lock } from 'lucide-react'
+import { ChartNoAxesColumn, ChevronLeft, HardHat, ListChecks, Lock, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { brl, brl0, mesAno, num } from '../lib/util'
 import Levantamento from './Levantamento'
@@ -8,6 +8,8 @@ import DadosObra from './DadosObra'
 import Pendencias from './Pendencias'
 import MaoDeObra from './MaoDeObra'
 import Resumo from './Resumo'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-obras.css'
 
 export default function Obra() {
   const { id } = useParams()
@@ -23,7 +25,7 @@ export default function Obra() {
   useEffect(() => { setRev(null); setErro(''); recarregar() }, [recarregar])
 
   if (erro) return <p className="erro">{erro} <Link to="/orcai/obras">Voltar para as obras</Link></p>
-  if (!rev) return <p>Carregando…</p>
+  if (!rev) return <Carregando />
   const fechada = rev.situacao === 'fechada'
   return (
     <>
@@ -45,12 +47,12 @@ export default function Obra() {
           <div className="forte"><dt>Total</dt><dd title={brl(rev.total)}>{brl0(rev.total)}</dd></div>
         </dl>
       </div>
-      <nav className="abas">
-        <NavLink to={`/orcai/obras/${id}/levantamento`}>Levantamento</NavLink>
-        <NavLink to={`/orcai/obras/${id}/mao-de-obra`}>Mão de obra</NavLink>
-        <NavLink to={`/orcai/obras/${id}/dados`}>Dados da obra</NavLink>
-        <NavLink to={`/orcai/obras/${id}/resumo`}>Resumo</NavLink>
-        <NavLink to={`/orcai/obras/${id}/pendencias`}>Pendências {rev.pendencias > 0 && <span className="contador">{num(rev.pendencias, 0)}</span>}</NavLink>
+      <nav className="abas abas-obra">
+        <NavLink to={`/orcai/obras/${id}/levantamento`}><ListChecks size={17} />Levantamento</NavLink>
+        <NavLink to={`/orcai/obras/${id}/mao-de-obra`}><HardHat size={17} />Mão de obra</NavLink>
+        <NavLink to={`/orcai/obras/${id}/dados`}><SlidersHorizontal size={17} />Dados da obra</NavLink>
+        <NavLink to={`/orcai/obras/${id}/resumo`}><ChartNoAxesColumn size={17} />Resumo</NavLink>
+        <NavLink to={`/orcai/obras/${id}/pendencias`}><TriangleAlert size={17} />Pendências {rev.pendencias > 0 && <span className="contador">{num(rev.pendencias, 0)}</span>}</NavLink>
       </nav>
       <Routes>
         <Route path="levantamento" element={<Levantamento rev={rev} aoMudar={recarregar} />} />

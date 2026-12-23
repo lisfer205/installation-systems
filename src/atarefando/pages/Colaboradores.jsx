@@ -5,6 +5,8 @@ import { useSistema } from '../../comum/sistema'
 import { brl, lerCSV, lerTexto, paraNumero, dataISO } from '../lib/util'
 import { todas } from '../lib/lancamento'
 import { ArquivoEscolhido, BotaoIcone, Chave, EnviarArquivo, Janela } from '../../comum/ui'
+import { BotaoAcao, BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 const CATEGORIAS = { oficial: 'Oficial', meio_oficial: 'Meio oficial', ajudante: 'Ajudante', nao_producao: 'Não produção (só folha)' }
 const CC_SURYA = '951'
@@ -50,7 +52,7 @@ export default function Colaboradores() {
   const pendentes = (colabs ?? []).filter(c => c.ativo && !c.funcao_id).length
 
   return (
-    <>
+    <div className="gestao">
       <h2>Colaboradores</h2>
       <div className="segmentos abas-seg">
         {podeColab && <button type="button" className={aba === 'colaboradores' ? 'ligado' : ''} onClick={() => setAba('colaboradores')}>
@@ -60,7 +62,7 @@ export default function Colaboradores() {
       </div>
       {erro && <p className="erro">{erro}</p>}
       {aviso && <p className="ok">{aviso}</p>}
-      {!colabs ? <p>Carregando…</p> : (
+      {!colabs ? <Carregando linhas={6} altura={40} /> : (
         <>
           {aba === 'colaboradores' && <ListaColaboradores colabs={colabs} funcoes={funcoes} dePara={dePara} recarregar={carregar}
             setErro={setErro} setAviso={setAviso} podeFuncoes={podeFuncoes} />}
@@ -68,7 +70,7 @@ export default function Colaboradores() {
           {aba === 'depara' && <DePara dePara={dePara} funcoes={funcoes} colabs={colabs} recarregar={carregar} setErro={setErro} />}
         </>
       )}
-    </>
+    </div>
   )
 }
 
@@ -126,9 +128,9 @@ function ListaColaboradores({ colabs, funcoes, dePara, recarregar, setErro, setA
         <div className="cartao">
           <h3>Cadastrar à mão</h3>
           <p className="sutil pequeno">Para quem ainda não está no LG. Escolha a função operacional, a que aparece no lançamento.</p>
-          <button type="button" onClick={() => setNovo({ matricula: '', nome: '', funcao_id: '', centro_custo: CC_SURYA, admissao: '', salario: '' })}>
+          <Ima><button type="button" className="com-icone" onClick={() => setNovo({ matricula: '', nome: '', funcao_id: '', centro_custo: CC_SURYA, admissao: '', salario: '' })}>
             <Plus size={16} /> Novo colaborador
-          </button>
+          </button></Ima>
         </div>
       </div>
 
@@ -222,7 +224,6 @@ function Importacao({ importacao, fechar, colabs, funcoes, dePara, podeFuncoes, 
   const [soSurya, setSoSurya] = useState(true)
   const [inativarAusentes, setInativarAusentes] = useState(true)
   const [escolhas, setEscolhas] = useState({})   // matrícula (ou nome) → funcao_id dos novos
-  const [salvando, setSalvando] = useState(false)
 
   const sugestao = cargo => dePara.find(d => d.cargo === cargoChave(cargo))?.funcao_id ?? ''
   const analise = useMemo(() => {
@@ -238,7 +239,7 @@ function Importacao({ importacao, fechar, colabs, funcoes, dePara, podeFuncoes, 
   const semFuncao = analise.novos.filter(l => !funcaoDe(l)).length
 
   async function importar() {
-    setSalvando(true); setErro('')
+    setErro('')
     try {
       const comum = l => ({ nome: l.nome, cargo_lg: l.cargo || null, centro_custo: l.centro_custo || null, admissao: l.admissao, ativo: true })
       // quem já existe: atualiza tudo, menos a função operacional
@@ -282,8 +283,7 @@ function Importacao({ importacao, fechar, colabs, funcoes, dePara, podeFuncoes, 
       aoTerminar(`${analise.existentes.length} atualizados, ${analise.novos.length} novos${semFuncao ? ` (${semFuncao} sem função operacional)` : ''}, ${salarios.length} salários${inativados ? `, ${inativados} inativados` : ''}.`)
     } catch (e) {
       setErro(msgErro(e))
-    } finally {
-      setSalvando(false)
+      return false
     }
   }
 
@@ -322,7 +322,7 @@ function Importacao({ importacao, fechar, colabs, funcoes, dePara, podeFuncoes, 
       )}
       {analise.comSalario === 0 && <p className="pequeno sutil">O LG exportou o salário zerado. Os salários ficam como estão.</p>}
       <div className="linha">
-        <button onClick={importar} disabled={!analise.linhas.length || salvando}>{salvando ? 'Importando…' : `Importar ${analise.linhas.length}`}</button>
+        <BotaoAcao aoClicar={importar} disabled={!analise.linhas.length}>Importar {analise.linhas.length}</BotaoAcao>
         <button className="secundario" onClick={fechar}>Cancelar</button>
       </div>
     </>
@@ -371,7 +371,7 @@ function DePara({ dePara, funcoes, colabs, recarregar, setErro }) {
                   </select>
                 </td>
                 <td className="num">{qtd(d.cargo)}</td>
-                <td><BotaoIcone icone={Trash2} titulo="Excluir" perigo aoClicar={() => excluir(d.cargo)} /></td>
+                <td><BotaoSegurar className="icone perigo" title="Segure para excluir" aria-label={`Excluir o cargo ${d.cargo}`} aoConfirmar={() => excluir(d.cargo)}><Trash2 size={18} /></BotaoSegurar></td>
               </tr>
             ))}
           </tbody>
@@ -417,18 +417,17 @@ function Funcoes({ funcoes, recarregar, setErro }) {
 
   async function salvar() {
     const fn = funcoes.find(f => f.id === editando.id)
-    if (usos(fn) && !confirm(`"${fn.nome}" já é usada por ${descreverUso(fn)}.\n\nA alteração vale para todos eles. Continuar?`)) return
+    if (usos(fn) && !confirm(`"${fn.nome}" já é usada por ${descreverUso(fn)}.\n\nA alteração vale para todos eles. Continuar?`)) return false
     const { error } = await supabase.from('funcoes').update({
       nome: editando.nome.trim(), categoria: editando.categoria,
       grupo_divisao: editando.categoria === 'ajudante' ? 'ajudante' : editando.grupo_divisao,
     }).eq('id', editando.id)
-    if (error) return setErro(msgErro(error))
+    if (error) { setErro(msgErro(error)); return false }
     setEditando(null)
     recarregar()
   }
 
   async function excluir(fn) {
-    if (!confirm(`Excluir a função "${fn.nome}"?`)) return
     const { error } = await supabase.from('funcoes').delete().eq('id', fn.id)
     if (error) return setErro(/foreign key/i.test(error.message) ? `"${fn.nome}" está em uso e não pode ser excluída.` : msgErro(error))
     recarregar()
@@ -437,7 +436,6 @@ function Funcoes({ funcoes, recarregar, setErro }) {
   async function substituir() {
     const de = funcoes.find(f => f.id === substituindo.de), para = funcoes.find(f => f.id === +substituindo.para)
     if (!para) return
-    if (!confirm(`Trocar "${de.nome}" por "${para.nome}" em ${descreverUso(de)} e apagar "${de.nome}"?\n\nIsso não pode ser desfeito.`)) return
     const { error } = await supabase.rpc('substituir_funcao', { p_de: de.id, p_para: para.id })
     if (error) return setErro(msgErro(error))
     setSubstituindo(null)
@@ -470,7 +468,7 @@ function Funcoes({ funcoes, recarregar, setErro }) {
                 </td>
                 <td className="sutil pequeno">{descreverUso(fn) || 'sem uso'}</td>
                 <td className="acoes">
-                  <button className="mini" onClick={salvar}>Salvar</button>
+                  <BotaoAcao className="mini" aoClicar={salvar}>Salvar</BotaoAcao>
                   <BotaoIcone icone={X} titulo="Cancelar" aoClicar={() => setEditando(null)} />
                 </td>
               </tr>
@@ -484,7 +482,7 @@ function Funcoes({ funcoes, recarregar, setErro }) {
                   <BotaoIcone icone={Pencil} titulo="Editar" aoClicar={() => setEditando({ id: fn.id, nome: fn.nome, categoria: fn.categoria, grupo_divisao: fn.grupo_divisao })} />
                   {usos(fn)
                     ? <BotaoIcone icone={ArrowLeftRight} titulo="Substituir por outra (em uso: não pode ser excluída)" aoClicar={() => setSubstituindo({ de: fn.id, para: '' })} />
-                    : <BotaoIcone icone={Trash2} titulo="Excluir" perigo aoClicar={() => excluir(fn)} />}
+                    : <BotaoSegurar className="icone perigo" title="Segure para excluir" aria-label={`Excluir a função ${fn.nome}`} aoConfirmar={() => excluir(fn)}><Trash2 size={18} /></BotaoSegurar>}
                 </td>
               </tr>
             ))}
@@ -495,15 +493,15 @@ function Funcoes({ funcoes, recarregar, setErro }) {
       {substituindo && (
         <div className="painel">
           <p className="pequeno">
-            Trocar <b>{funcoes.find(f => f.id === substituindo.de)?.nome}</b> por outra função em todos os colaboradores, valores por
-            obra e cargos do LG. Depois a função antiga é apagada.
+            Trocar <b>{funcoes.find(f => f.id === substituindo.de)?.nome}</b> ({descreverUso(funcoes.find(f => f.id === substituindo.de)) || 'sem uso'}) por outra função em todos os colaboradores, valores por
+            obra e cargos do LG. Depois a função antiga é apagada. Isso não pode ser desfeito.
           </p>
           <div className="linha">
             <select value={substituindo.para} onChange={e => setSubstituindo({ ...substituindo, para: e.target.value })}>
               <option value="">Escolha a função…</option>
               {funcoes.filter(f => f.id !== substituindo.de).map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
             </select>
-            <button onClick={substituir} disabled={!substituindo.para}>Substituir</button>
+            <BotaoSegurar className="perigo-cheio" aoConfirmar={substituir} disabled={!substituindo.para}>Segure para substituir</BotaoSegurar>
             <button className="secundario" onClick={() => setSubstituindo(null)}>Cancelar</button>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react'
 import Topo from './Topo'
 import { VERSAO } from './Configuracoes'
+import { useTransicao } from './transicao'
 
 // O esqueleto de todo sistema: barra de cima, menu à esquerda e a tela (children).
 // secoes: [[nome ou '', [{ caminho, nome, icone, n }]]]; n = contador. config = opções do sistema em Configurações. rodape = [{ nome, icone, aoClicar, girando }].
@@ -10,6 +11,7 @@ import { VERSAO } from './Configuracoes'
 export default function Estrutura({ sistema, marca, secoes, config, rodape = [], className = '', children }) {
   const chave = `menu-${sistema}`
   const [recolhido, setRecolhido] = useState(() => (localStorage.getItem(chave) ?? (innerWidth < 1200 ? 'recolhido' : '')) === 'recolhido')
+  const corpo = useTransicao()
   const [gaveta, setGaveta] = useState(false)      // aberto no celular
   useEffect(() => {
     if (!gaveta) return
@@ -26,7 +28,7 @@ export default function Estrutura({ sistema, marca, secoes, config, rodape = [],
   return (
     <>
       <Topo sistema={sistema} marca={marca} aoMenu={temMenu ? () => setGaveta(!gaveta) : null}>{config}</Topo>
-      <div className={`estrutura ${className}`}>
+      <div ref={corpo} className={`estrutura ${className}`}>
         {temMenu && (
           <>
             {gaveta && <div className="fundo-menu" onClick={() => setGaveta(false)} />}

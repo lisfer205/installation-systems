@@ -1,0 +1,78 @@
+/* Orçaí: visual do levantamento, da mão de obra e das janelas deles.
+   Entra antes do estilo.css no pacote; o ":root" na frente faz estas regras valerem.
+   As tabelas têm milhares de linhas: nada de animação por linha ou por célula, só no bloco inteiro. */
+
+/* Busca com lupa */
+:root .orcai .com-lupa { position: relative; display: flex; }
+:root .orcai .com-lupa > svg { position: absolute; left: .65rem; top: 50%; margin-top: -8px; color: var(--sutil); pointer-events: none; }
+:root .orcai .com-lupa > input { flex: 1; min-width: 0; padding-left: 2.1rem; }
+:root .orcai .busca-insumo input { min-height: 38px; }
+:root .orcai .com-lupa:focus-within > svg { color: var(--azul); }
+
+/* Seta que gira ao abrir */
+:root .orcai .seta { transition: transform var(--medio) var(--suave); }
+:root .orcai [aria-expanded='true'] > .seta { transform: rotate(90deg); }
+
+/* Botões que ocupam a linha inteira não encolhem no clique; o contorno do foco fica por dentro */
+:root .orcai :is(.lev-apr, .sub-nome, .mo-nome, .achados > button, .lista-copiar > button, .cel button):active { transform: none; }
+:root .orcai :is(.lev-apr, .mo-nome, .achados > button, .lista-copiar > button, .cel button):focus-visible { outline-offset: -2px; }
+
+/* Lista de apropriações */
+:root .orcai .lev-lista { box-shadow: var(--sombra-1); scrollbar-width: thin; }
+:root .orcai button.lev-apr.sel { box-shadow: inset 3px 0 0 var(--azul); }
+
+/* Topo da apropriação */
+:root .orcai .apr-topo .forte dd { font-size: 1.15rem; color: var(--azul); }
+:root .orcai .sel-situacao { font-weight: 600; border-radius: 99px; padding-inline: .8rem; cursor: pointer; }
+:root .orcai .sel-situacao:disabled { cursor: default; }
+:root .orcai .sel-situacao.pronta { background: var(--ok-fundo); border-color: var(--verde); }
+:root .orcai .sel-situacao.fazendo { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
+:root .orcai .sel-situacao option { background: var(--cartao); color: var(--texto); font-weight: 400; }
+
+/* Subapropriação: a aberta se destaca das recolhidas */
+:root .orcai .cartao.sub { box-shadow: var(--sombra-1); transition: border-color var(--rapido); }
+:root .orcai .cartao.sub.aberta { border-color: color-mix(in srgb, var(--azul) 35%, var(--borda)); }
+:root .orcai button.sub-nome { min-height: 32px; }
+:root .orcai button.mult:not(:disabled):hover { box-shadow: inset 0 0 0 1px currentColor; filter: none; }
+:root .orcai .cartao.sub > .tabela-itens { animation: surgir var(--medio) ease-out; }
+
+/* Tabela de itens: a linha em que se digita fica marcada */
+:root .orcai .tabela-itens tbody tr:focus-within { background: var(--azul-claro); }
+:root .orcai .tabela-itens input:hover { border-color: var(--azul); }
+
+/* no fim da linha, a dica do "segure" abre para a esquerda e não alarga a tabela */
+:root .orcai td.fim .segurar-dica { left: auto; right: 0; translate: none; }
+
+/* Achados da busca, lista de copiar e aviso de desfazer */
+:root .orcai .achados { animation: surgir var(--rapido) ease-out; box-shadow: var(--sombra-2); }
+:root .orcai .achados > button { transition: none; }
+:root .orcai .achados > button.sel { box-shadow: inset 3px 0 0 var(--azul); }
+:root .orcai .lista-copiar > button:last-child { border-bottom: 0; }
+/* "translate" à parte: o aviso já usa transform para ficar no centro */
+@keyframes lev-aviso { from { opacity: 0; translate: 0 12px; } }
+:root .orcai .aviso-baixo { animation: lev-aviso var(--medio) var(--suave); }
+
+/* Histograma */
+@keyframes lev-barra { from { transform: scaleY(0); } }
+:root .orcai .histo { box-shadow: var(--sombra-1); scrollbar-width: thin; }
+:root .orcai .histo .barra { transform-origin: bottom; animation: lev-barra var(--medio) var(--suave); }
+:root .orcai .histo .cel :is(button, input) { transition: none; }
+:root .orcai .histo .cel.edita button:hover { box-shadow: inset 0 0 0 1px var(--azul); }
+:root .orcai .histo .cel input:focus { box-shadow: none; outline-offset: -2px; }
+:root .orcai .histo tr:focus-within > .fixa { color: var(--azul); }
+
+/* Celular e toque: alvos maiores (40px nos botões, 36px dentro das tabelas) */
+@media (max-width: 800px), (pointer: coarse) {
+  :root .orcai button.lev-apr { align-content: center; }
+  :root .orcai button.lev-apr, :root .orcai .achados > button { min-height: 40px; }
+  :root .orcai .sub-topo button.icone, :root .orcai .apr-titulo button.icone { min-width: 40px; min-height: 40px; }
+  :root .orcai :is(button.sub-nome, button.mult, .sel-situacao, .incluir .mini, .mo-acoes .mini, .mo-filtro .mini, .mo-incluir, .aviso-baixo button, .fora-base button) { min-height: 40px; }
+  :root .orcai .tabela-itens :is(input, button.icone, button.texto) { min-height: 36px; }
+  :root .orcai :is(.tabela-itens, .tabela-rolavel, .mo-botoes) button.icone { min-width: 36px; min-height: 36px; }
+  :root .orcai .histo :is(button.mo-nome, .cel button, .cel input) { min-height: 36px; }
+  :root .orcai .histo .cel button { height: 36px; }
+}
+@media (max-width: 600px) {
+  :root .orcai .tabela-itens td.insumo { min-width: 170px; }   /* a quantidade aparece sem rolar para o lado */
+  :root .orcai .janela .segmentos button { white-space: normal; padding-inline: .5rem; line-height: 1.2; }   /* antes o texto era cortado */
+}

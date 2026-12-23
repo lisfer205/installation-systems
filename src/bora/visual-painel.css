@@ -1,0 +1,105 @@
+/* Visual do Painel, do B.I. dos Mapas, de Mapas e de Mapas a iniciar. Movimento: variáveis e classes de src/movimento.css.
+   O .bora-app na frente é preciso: este arquivo entra antes do estilo.css e do barra.css. */
+@keyframes barra-cresce { from { transform: scaleX(0); } }
+@keyframes coluna-cresce { from { transform: scaleY(0); } }
+
+/* abas do Painel: só opacity, porque dentro há listas suspensas presas à tela */
+.bora-app .bora .aba-painel { animation: surgir var(--medio) ease-out; }
+.bora-app main.bora .aba-painel > h3 { font-size: 1.7rem; font-weight: 600; margin: 1.6rem 0 .7rem; }
+
+/* indicadores */
+.bora-app main.bora :is(.indicador, .medidas > div) { box-shadow: var(--sombra-1); }
+.bora-app main.bora :is(.indicador, .medidas) b { font-variant-numeric: tabular-nums; }
+.bora-app main.bora .indicador.quente { background: color-mix(in srgb, var(--c) 6%, var(--caixa)); }
+.bora-app main.bora .medidas > .quente { border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 6%, var(--caixa)); }
+.bora-app main.bora .medidor span { transform-origin: left; animation: barra-cresce var(--medio) var(--suave) backwards; }
+.bora-app main.bora .atalho-sugestoes { min-height: 40px; padding: 0 .9rem; border: 1px solid var(--borda); border-radius: 8px; text-decoration: none; transition: border-color var(--rapido), background-color var(--rapido); }
+.bora-app main.bora .atalho-sugestoes:hover { border-color: var(--azul); background: var(--azul-claro); }
+
+/* pessoas */
+.bora-app main.bora button.pessoa:not(.escolhida) { box-shadow: var(--sombra-1); }
+@media (hover: hover) { .bora-app main.bora button.pessoa:hover { border-color: var(--azul); }
+  .bora-app main.bora button.pessoa:not(.escolhida):hover { box-shadow: var(--sombra-2); } }
+.bora-app main.bora .so-pessoa { padding: .5rem .5rem .5rem .9rem; border-radius: var(--raio); background: var(--azul-claro); animation: subir var(--medio) var(--suave); }
+.bora-app main.bora .so-pessoa button { min-height: 36px; }
+
+/* gráficos: crescem ao abrir a tela; ao escolher um pedaço, os outros apagam aos poucos */
+.bora-app main.bora .pilha { transform-origin: left; animation: barra-cresce var(--medio) var(--suave) backwards; }
+.bora-app main.bora .colunas .pilha { transform-origin: bottom; animation-name: coluna-cresce; }
+.bora-app main.bora .pedaco { transition: opacity var(--medio), filter var(--rapido); }
+.bora-app main.bora button.pedaco:active { transform: none; }
+.bora-app main.bora .barra-linha { border-radius: 6px; transition: background-color var(--rapido); }
+.bora-app main.bora .dica-grafico { animation: surgir var(--rapido) ease-out; }
+@media (hover: hover) {
+  .bora-app main.bora .barra-linha:hover { background: var(--caixa); }
+  .bora-app main.bora button.pedaco.apagado:hover { opacity: .65; }
+  .bora-app main.bora .aba-painel tbody tr:hover { background: var(--caixa); }
+}
+.bora-app main.bora .dica-escolha { display: flex; align-items: center; justify-content: space-between; gap: .3rem .8rem; min-height: 40px; margin-bottom: .5rem; }
+.bora-app main.bora .dica-escolha p { margin: 0; }
+.bora-app main.bora .dica-escolha button { flex: none; min-height: 36px; padding: .2rem .8rem; font-size: .9rem; animation: surgir var(--rapido) ease-out; }
+/* no toque, a barra clicável tem 40px de altura, mas continua fina */
+@media (pointer: coarse) {
+  .bora-app main.bora .barra-linha:has(button.pedaco) .pilha { height: 40px; }
+  .bora-app main.bora .barra-linha button.pedaco { border-block: 9px solid transparent; background-clip: padding-box; }
+}
+
+/* Mapas */
+.bora-app main.bora .atalhos .chip { display: inline-flex; align-items: center; gap: .45rem; min-height: 36px; }
+.bora-app main.bora .atalhos .chip:hover { border-color: var(--azul); color: var(--azul); filter: none; }
+.bora-app main.bora .atalhos .chip b { min-width: 1.5rem; padding: 0 .4rem; border-radius: 99px; text-align: center; font-variant-numeric: tabular-nums; color: var(--texto); background: color-mix(in srgb, var(--texto) 9%, transparent); }
+.bora-app main.bora .atalhos .chip.ligado b { color: var(--fundo); background: var(--azul); }
+.bora-app main.bora .busca-mapas { position: relative; }
+.bora-app main.bora .busca-mapas svg { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; color: var(--sutil); pointer-events: none; }
+.bora-app main.bora .busca-mapas input { padding-left: 2.4rem; }
+.bora-app main.bora .filtros-mapas { padding-block: 0; }
+.bora-app main.bora .filtros-mapas[open] { padding-bottom: .8rem; }
+.bora-app main.bora :is(.filtros-mapas, .grupo-mapas) > summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0; list-style: none; }
+.bora-app main.bora summary::-webkit-details-marker { display: none; }
+.bora-app main.bora summary > .seta { margin-left: auto; color: var(--sutil); transition: transform var(--medio) var(--suave); }
+.bora-app main.bora details[open] > summary > .seta { transform: rotate(180deg); }
+.bora-app main.bora .quantos { padding: .05rem .6rem; border-radius: 99px; font-size: .8rem; background: var(--azul-claro); color: var(--azul); }
+.bora-app main.bora :is(.cards-mapas, .rolagem-grade) { animation: surgir var(--medio) ease-out; }
+.bora-app main.bora .grade-mapas td span { display: inline-block; margin: 2px 4px 2px 0; padding: .1rem .5rem; border-radius: 99px; background: var(--caixa); border: 1px solid var(--borda); }
+.bora-app main.bora .grade-mapas tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--cartao); }
+.bora-app main.bora .grade-mapas thead th:first-child { z-index: 2; background: var(--cabecalho-tabela); }
+.bora-app main.bora .sinais-mapa { display: grid; gap: .35rem; }
+.bora-app main.bora .sinais-mapa > div { padding: .3rem .7rem; border-left: 4px solid var(--c); border-radius: 6px; background: var(--caixa); }
+
+/* Mapas a iniciar */
+.bora-app main.bora .grupo-mapas { padding: .2rem 1rem; border-left: 4px solid var(--c); }
+.bora-app main.bora .marcar-todos { width: fit-content; min-height: 40px; margin: 0; cursor: pointer; }
+.bora-app main.bora .mapa-pendente { gap: .3rem .8rem; margin-inline: -.6rem; padding: .35rem .6rem; transition: background-color var(--rapido); }
+.bora-app main.bora .mapa-pendente.marcado { background: var(--azul-claro); }
+@media (hover: hover) { .bora-app main.bora .mapa-pendente:not(.marcado):hover { background: var(--caixa); } }
+/* tocar no nome também marca */
+.bora-app main.bora .mapa-nome { flex: 1 1 320px; flex-direction: row; align-items: center; gap: .7rem; min-height: 44px; margin: 0; font-size: 1rem; cursor: pointer; }
+.bora-app main.bora .mapa-nome > input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+.bora-app main.bora .mapa-nome small b { font-weight: 600; color: var(--texto); }
+.bora-app main.bora .mapa-acoes { display: flex; gap: .4rem; }
+.bora-app main.bora .mapa-acoes button { min-height: 38px; padding: .2rem .8rem; font-size: .92rem; white-space: nowrap; }
+.bora-app main.bora button.discreto:not(:hover, [aria-expanded='true']) { border-color: transparent; background: transparent; }
+.bora-app main.bora button.discreto[aria-expanded='true'] { border-color: var(--azul); color: var(--azul); }
+.bora-app main.bora .mapa-confirmar { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: .5rem; padding: .3rem 0 .5rem; animation: surgir var(--medio) ease-out; }
+.bora-app main.bora .mapa-confirmar input { flex: 1 1 200px; min-width: 0; }
+.bora-app main.bora :is(.mapa-confirmar, .marcar-mapas) .erro { flex: 1 0 100%; margin: 0; }
+.bora-app main.bora .marcar-mapas { top: auto; bottom: .6rem; margin: 0; padding: .6rem .9rem; border-color: var(--azul); box-shadow: var(--sombra-2); animation: subir var(--medio) var(--suave); }
+.bora-app main.bora .marcar-mapas input { min-width: 0; }
+
+@media (max-width: 800px) {
+  .bora-app main.bora .aba-painel > h3 { font-size: 1.35rem; }
+  .bora-app main.bora .atalhos .chip, .bora-app main.bora .so-pessoa button, .bora-app main.bora .dica-escolha button { min-height: 40px; }
+  .bora-app main.bora .dica-escolha { flex-wrap: wrap; }
+  .bora-app main.bora .grupo-mapas { padding-inline: .8rem; }
+  /* as três ações numa linha só, sem os ícones; quebra se não couber */
+  .bora-app main.bora .mapa-acoes { flex: 1 0 100%; flex-wrap: wrap; }
+  .bora-app main.bora .mapa-acoes button { flex: 1 1 auto; min-height: 42px; padding-inline: .35rem; font-size: .88rem; }
+  .bora-app main.bora .mapa-acoes svg { display: none; }
+  .bora-app main.bora .mapa-acoes .discreto:not([aria-expanded='true']) { border-color: var(--borda); }
+  .bora-app main.bora .marcar-mapas { gap: .5rem; }
+  .bora-app main.bora .marcar-mapas > button.discreto { margin-left: auto; }
+  .bora-app main.bora .marcar-mapas input { flex-basis: 100%; }
+  .bora-app main.bora .marcar-mapas > button:not(.discreto) { flex: 1; padding-inline: .5rem; }
+  .bora-app main.bora .ima:has(.criar-mapa) { display: block; }
+  .bora-app main.bora .criar-mapa { width: 100%; }
+}

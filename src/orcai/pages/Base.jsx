@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, Search } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos, useInsumos } from '../lib/base'
 import { brl, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
 import Cadastro from '../components/Cadastro'
+import { Carregando, Ima } from '../../comum/efeitos'
+import '../visual-obras.css'
 
 const ABAS = { insumos: 'Insumos', servicos: 'Serviços', funcoes: 'Funções', incc: 'INCC', padrao: 'Apropriações padrão', tarefas: 'Tarefas padrão' }
 const PARTES = { insumos: Insumos, servicos: Servicos, funcoes: FuncoesPadrao, incc: Incc, padrao: Padrao, tarefas: TarefasPadrao }
@@ -19,7 +21,7 @@ export default function Base() {
         <h2>Base de preços</h2>
         <div className="segmentos rola">{Object.entries(ABAS).map(([k, v]) => <button type="button" key={k} className={aba === k ? 'ligado' : ''} onClick={() => setAba(k)}>{v}</button>)}</div>
       </div>
-      <Parte />
+      <div key={aba} className="parte-base"><Parte /></div>
     </>
   )
 }
@@ -35,7 +37,7 @@ function Insumos() {
   const [meses, setMeses] = useState([])
   useEffect(() => { supabase.from('incc').select('mes,indice').order('mes', { ascending: false }).then(({ data }) => setMeses(data ?? [])) }, [])
   useEffect(() => { setLimite(PASSO) }, [texto, filtro])
-  if (!insumos) return <p>Carregando…</p>
+  if (!insumos) return <Carregando />
   const hoje = meses[0]
   const indice = new Map(meses.map(m => [m.mes, m.indice]))
   const atual = i => (i.preco && hoje ? i.preco * hoje.indice / indice.get(i.mes_preco) : null)
@@ -49,8 +51,8 @@ function Insumos() {
   return (
     <>
       <div className="linha">
-        <input className="busca" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Procurar por nome ou código…" aria-label="Procurar insumo" autoFocus />
-        {pode('cad_base') && <button className="com-icone" onClick={() => setEditando({ codigo: '', nome: '', unidade: 'UN', preco: null, mes_preco: hoje?.mes, perda: 0.04, ativo: true })}><Plus size={17} /> Novo insumo</button>}
+        <div className="busca-base"><Search size={18} aria-hidden="true" /><input className="busca" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Procurar por nome ou código…" aria-label="Procurar insumo" autoFocus /></div>
+        {pode('cad_base') && <Ima><button className="com-icone" onClick={() => setEditando({ codigo: '', nome: '', unidade: 'UN', preco: null, mes_preco: hoje?.mes, perda: 0.04, ativo: true })}><Plus size={17} /> Novo insumo</button></Ima>}
       </div>
       <div className="chips">
         {Object.entries(FILTROS).map(([k, [nome, f]]) => <button type="button" key={k} className={`chip ${filtro === k ? 'ligado' : ''}`} onClick={() => setFiltro(k)}>{nome} ({num(insumos.filter(f).length, 0)})</button>)}
@@ -64,7 +66,7 @@ function Insumos() {
                 <td>{i.nome}</td><td className="sutil">{i.codigo}</td><td>{i.unidade}</td>
                 <td className="num">{i.preco ? num(i.preco) : <span className="selo grave">sem preço</span>}</td>
                 <td className={velho(i) ? 'texto-aviso' : 'sutil'}>{mesAno(i.mes_preco)}</td>
-                <td className="num">{i.preco ? num(atual(i)) : '–'}</td><td className="num">{pct(i.perda)}</td>
+                <td className="num forte">{i.preco ? num(atual(i)) : '–'}</td><td className="num">{pct(i.perda)}</td>
                 <td className="fim">{pode('cad_base') && <BotaoIcone icone={Pencil} titulo="Editar" aoClicar={() => setEditando(i)} tamanho={15} />}</td>
               </tr>
             ))}
@@ -170,7 +172,7 @@ function Padrao() {
     setLista((a.data ?? []).sort(porNumero)); setDisciplinas(d.data ?? []); setParams((p.data ?? []).map(x => x.nome))
   }, [])
   useEffect(() => { carregar() }, [carregar])
-  if (!lista) return <p>Carregando…</p>
+  if (!lista) return <Carregando />
   return (
     <>
       <p className="sutil pequeno">Toda obra nova nasce com esta lista. Mudar aqui não altera obras já criadas.</p>

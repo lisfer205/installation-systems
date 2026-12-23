@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Check, SlidersHorizontal, X } from 'lucide-react'
+import { Check, ChevronDown, CircleCheckBig, SlidersHorizontal, X } from 'lucide-react'
+import { BotaoAcao, BotaoSegurar } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import { ROTULOS, brHora, paraQuemCriar, situacaoComIcone } from '../lib/regras'
 import { CampoTexto, Confirmar, Etiqueta, Modos } from '../components/Comuns'
 import { COR_SUGESTAO, FormProposta, camposDaProposta, useTextos } from '../components/Proposta'
+import '../visual-criar.css'
 
 export default function Sugestoes() {
   const { u, sugestoes, meusGrupos } = useBora()
@@ -18,8 +20,8 @@ export default function Sugestoes() {
       {!u.pode('aprovar_sugestoes') && <p className="sutil pequeno">Como líder, você decide as sugestões do seu grupo ({meusGrupos}). As outras ficam com os gestores.</p>}
       <Modos rotulo="Mostrar" valor={ver} aoMudar={setVer} opcoes={[['pendentes', `Pendentes (${pendentes.length})`], ['decididas', `Decididas (${decididas.length})`]]} />
       {ver === 'pendentes'
-        ? pendentes.length ? pendentes.map(s => <Pendente key={`${s.id}-${s.versao}`} s={s} />) : <p className="ok">Nenhuma sugestão esperando decisão.</p>
-        : decididas.length ? decididas.slice(0, 50).map(s => <Decidida key={s.id} s={s} />) : <p className="cartao">Nenhuma sugestão decidida ainda.</p>}
+        ? pendentes.length ? <div key="pendentes" className="cascata">{pendentes.map(s => <Pendente key={`${s.id}-${s.versao}`} s={s} />)}</div> : <p className="nada bom"><CircleCheckBig size={26} /> Nenhuma sugestão esperando decisão.</p>
+        : decididas.length ? <div key="decididas" className="cascata">{decididas.slice(0, 50).map(s => <Decidida key={s.id} s={s} />)}</div> : <p className="nada">Nenhuma sugestão decidida ainda.</p>}
     </>
   )
 }
@@ -52,10 +54,15 @@ function Pendente({ s }) {
     return r.conflito ? undefined : r.erro
   }
   const aprovar = (extra = {}) => decidir('aprovar_sugestao', { p_confirmar_conflito: confirmar, ...extra }, `Sugestão #${s.id} aprovada.`)
+  async function aprovarDireto() {
+    const problema = await aprovar() ?? ''
+    setErro(problema)
+    return !problema
+  }
   // ajustes de uma demanda nova: já vem com quem sugeriu como responsável e prioridade média
   const inicial = criacao ? { responsavel: pessoas.some(p => p.id === s.autor) ? s.autor : '', prioridade: 'Média', ...proposta } : proposta
   return (
-    <section className="cartao">
+    <section className="cartao sugestao cor-amarelo">
       <h4>#{s.id} · {titulo(s)} <Etiqueta texto={criacao ? 'Nova demanda' : 'Alteração'} cor="azul" /></h4>
       <p className="sutil pequeno">Sugerida por {s.autor_nome} em {brHora(s.criada_em)}{demanda && ` · responsável atual: ${nomeDe(demanda.responsavel) || '—'} · ${situacaoComIcone(demanda)}`}</p>
       {s.motivo && <p className="quebra"><b>Motivo:</b> {s.motivo}</p>}
@@ -76,7 +83,7 @@ function Pendente({ s }) {
           </table>
         </div>
       )}
-      {criacao && campos.map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, proposta[k])}</div>)}
+      {criacao && <div className="dados-sugestao">{campos.map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, proposta[k])}</div>)}</div>}
       {conflito && (
         <>
           <p className="aviso">A demanda mudou depois da sugestão nos campos marcados com ⚠️. Confira antes de aplicar.</p>
@@ -86,12 +93,12 @@ function Pendente({ s }) {
       {sobrecarga && <p className="aviso">{nomeDe(novo)} já tem {carga(novo)} demandas abertas (acima do limite).</p>}
       {falta.length > 0 && <p className="sutil pequeno">Falta: {falta.join(', ')}. Use Aprovar com ajustes.</p>}
       {erro && <p className="erro">{erro}</p>}
-      <div className="acoes espaco quebra-linha">
-        <button type="button" className="mini com-icone" disabled={gravando || falta.length > 0 || semDemanda} onClick={async () => setErro(await aprovar() ?? '')}><Check size={15} /> Aprovar</button>
+      <div className="acoes espaco quebra-linha decisao">
+        <BotaoAcao className="aprovar" disabled={gravando || falta.length > 0 || semDemanda} aoClicar={aprovarDireto}><Check size={15} /> Aprovar</BotaoAcao>
         <button type="button" className="secundario mini com-icone" disabled={semDemanda} aria-expanded={ajustando} onClick={() => setAjustando(!ajustando)}><SlidersHorizontal size={15} /> Aprovar com ajustes</button>
         <Confirmar rotulo="Reprovar" icone={X} className="perigo mini">
           <CampoTexto rotulo="Motivo da reprovação *" linhas={3} maxLength={300} valor={motivo} aoMudar={setMotivo} ajuda="Volta para quem sugeriu, que pode corrigir e reenviar." />
-          <button type="button" className="perigo-cheio mini" disabled={gravando} onClick={async () => setErro(await decidir('reprovar_sugestao', { p_motivo: motivo }, `Sugestão #${s.id} reprovada.`) ?? '')}>Reprovar</button>
+          <BotaoSegurar className="perigo-cheio mini" disabled={gravando} aoConfirmar={async () => setErro(await decidir('reprovar_sugestao', { p_motivo: motivo }, `Sugestão #${s.id} reprovada.`) ?? '')}><X size={15} /> Segure para reprovar</BotaoSegurar>
         </Confirmar>
       </div>
       {ajustando && <FormProposta ajustes tipo={s.tipo} inicial={inicial} demanda={demanda} pessoas={pessoas} botao="Confirmar aprovação" aoEnviar={(p_ajustes, p_comentario) => aprovar({ p_ajustes, p_comentario })} />}
@@ -101,11 +108,11 @@ function Pendente({ s }) {
 
 function Decidida({ s }) {
   return (
-    <section className="cartao">
+    <section className={`cartao sugestao cor-${COR_SUGESTAO[s.situacao] ?? 'cinza'}`}>
       <h4>#{s.id} · {titulo(s)} <Etiqueta texto={s.situacao} cor={COR_SUGESTAO[s.situacao]} /></h4>
       <p className="sutil pequeno">Sugerida por {s.autor_nome} · decidida por {s.decidido_por} em {brHora(s.decidido_em).slice(0, 10)}{s.tipo === 'criacao' && s.demanda_id && s.situacao !== 'Reprovada' && ` · virou a demanda #${s.demanda_id}`}</p>
       {s.comentario && <p className="quebra"><b>Comentário:</b> {s.comentario}</p>}
-      <details className="dobra"><summary>Linha do tempo</summary><pre className="registro">{s.registro}</pre></details>
+      <details className="dobra linha-tempo"><summary>Linha do tempo <ChevronDown size={16} className="seta" /></summary><pre className="registro">{s.registro}</pre></details>
     </section>
   )
 }

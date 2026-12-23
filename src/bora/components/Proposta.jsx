@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Send } from 'lucide-react'
+import { Ima } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import { AJUDA_INICIO_PREVISTO, CAMPOS_DATA, PRIORIDADES, ROTULOS, br, textoCampo } from '../lib/regras'
-import { CampoData, CampoEscolha, CampoTexto } from './Comuns'
+import { CampoData, CampoEscolha, CampoTexto, IconeGravar } from './Comuns'
 import { EditorCampos } from './CamposCategoria'
+import '../visual-criar.css'
 
 const CAMPOS = ['titulo', 'obra', 'categoria', 'descricao', 'data_inicio_prevista', 'prazo', 'prioridade', 'responsavel']
 export const COR_SUGESTAO = { Pendente: 'amarelo', Aprovada: 'verde', 'Aprovada com ajustes': 'verde', Reprovada: 'vermelho' }
@@ -44,6 +46,7 @@ export function FormProposta({ tipo, inicial, demanda, pessoas, botao, ajustes, 
     if (edicao) valores.cancelar = v.cancelar === 'sim' ? 'sim' : ''
     setErro(await aoEnviar(valores, texto) ?? '')
   }
+  const enviarBotao = <button className="com-icone principal" disabled={gravando}><IconeGravar icone={Send} gravando={gravando} /> {botao}</button>
   return (
     <form onSubmit={enviar} className={ajustes ? 'painel' : 'cartao formulario'}>
       {edicao && !ajustes && <p className="sutil pequeno">Mude só o que precisa mudar. Os campos já vêm com os valores atuais.</p>}
@@ -70,7 +73,7 @@ export function FormProposta({ tipo, inicial, demanda, pessoas, botao, ajustes, 
       {ajustes && <CampoTexto rotulo="Comentário para quem sugeriu (opcional)" valor={texto} aoMudar={setTexto} maxLength={300} />}
       {edicao && !ajustes && <CampoTexto rotulo="Motivo *" linhas={3} valor={texto} aoMudar={setTexto} maxLength={500} placeholder="Por que precisa mudar? Ex.: o fornecedor só entrega dia 20." />}
       {erro && <p className="erro">{erro}</p>}
-      <button className="com-icone" disabled={gravando}><Send size={16} /> {botao}</button>
+      {ajustes ? enviarBotao : <Ima>{enviarBotao}</Ima>}
     </form>
   )
 }

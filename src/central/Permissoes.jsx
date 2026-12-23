@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../comum/supabase'
 import { BotaoIcone, Chave, Janela } from '../comum/ui'
+import { BotaoSegurar, Carregando } from '../comum/efeitos'
+import './visual-adm.css'
 
 // Cargo na escada de aprovação. Só nos sistemas cujos perfis têm cargo (Atarefando).
 const CARGOS = {
@@ -45,9 +47,9 @@ export default function Permissoes() {
       pessoas: d.pessoas.flatMap(p => { const a = acessos.find(x => x.pessoa_id === p.id); return a ? [{ ...p, perfil_id: a.perfil_id }] : [] }) }
   }, [d, id])
 
-  if (!d) return erro ? <p className="erro">{erro}</p> : <p>Carregando…</p>
+  if (!d) return erro ? <p className="erro">{erro}</p> : <div className="tela-adm"><Carregando linhas={6} altura={44} /></div>
   return (
-    <>
+    <div className="tela-adm">
       <h2>Permissões</h2>
       <p className="sutil pequeno">Cada pessoa tem um perfil em cada sistema e pode ter exceções: ganhar ou perder uma permissão só para ela. As permissões são conferidas no banco, não só nas telas.</p>
       <div className="linha">
@@ -63,7 +65,7 @@ export default function Permissoes() {
       </div>
       {erro && <p className="erro">{erro}</p>}
       {aba === 'perfis' ? <Perfis key={id} s={doSistema} recarregar={carregar} setErro={setErro} /> : <Excecoes key={id} s={doSistema} recarregar={carregar} setErro={setErro} />}
-    </>
+    </div>
   )
 }
 
@@ -117,7 +119,7 @@ function Perfis({ s, recarregar, setErro }) {
         <button type="button" className="secundario com-icone" onClick={() => setJanela({ tipo: 'novo', nome: '', copiar: '' })}><Plus size={16} /> Novo perfil</button>
       </aside>
 
-      <section className="cartao">
+      <section key={sel.id} className="cartao conteudo-perfil">
         <div className="lanc-topo">
           <h3 style={{ margin: 0 }}>{sel.nome}</h3>
           <BotaoIcone icone={Pencil} titulo="Renomear" aoClicar={() => setJanela({ tipo: 'nome', nome: sel.nome })} />
@@ -183,7 +185,7 @@ function Perfis({ s, recarregar, setErro }) {
             </label>
           ) : <p>Ninguém está neste perfil.</p>}
           <div className="acoes">
-            <button className="perigo-cheio" onClick={excluir} disabled={gente.length > 0 && !janela.para}>Excluir perfil</button>
+            <BotaoSegurar className="perigo-cheio" aoConfirmar={excluir} disabled={gente.length > 0 && !janela.para}><Trash2 size={17} /> Segure para excluir</BotaoSegurar>
             <button className="secundario" onClick={() => setJanela(null)}>Cancelar</button>
           </div>
         </Janela>
@@ -225,7 +227,7 @@ function Excecoes({ s, recarregar, setErro }) {
       </div>
       {!u && comExcecao.length > 0 && <p className="pequeno sutil">Com exceções hoje: {comExcecao.map(x => x.nome).join(', ')}.</p>}
       {u && (
-        <section className="cartao">
+        <section key={uid} className="cartao conteudo-perfil excecoes">
           <h3>{u.nome} <span className="sutil pequeno">perfil {perfil.nome}</span></h3>
           <p className="pequeno sutil">"Do perfil" segue o perfil. "Dar" e "Retirar" valem só para esta pessoa.</p>
           {s.grupos.map(([grupo, itens]) => (

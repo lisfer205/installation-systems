@@ -1,0 +1,64 @@
+/* Entrada (login e primeira senha) e escolha dos sistemas.
+   Este arquivo carrega antes do estilo.css: por isso os seletores vêm sempre com .entrada ou .inicio na frente. */
+
+/* ---------- Entrada: faixa azul igual à barra de cima e o formulário embaixo ---------- */
+.entrada { --faixa: var(--botao); min-height: 100dvh; }
+:root[data-tema='escuro'] .entrada { --faixa: #0b1d3a; }
+.entrada .cartao.login { max-width: 400px; margin: 0; padding: 0; gap: 0; overflow: hidden; border-radius: 14px; box-shadow: var(--sombra-2); animation: abrir-janela var(--medio) var(--suave); }
+.entrada .entrada-faixa { display: flex; flex-direction: column; align-items: center; gap: .7rem; padding: 1.5rem 1.25rem 1.3rem; background: var(--faixa); color: #fff; }
+.entrada .entrada-faixa img { border-radius: 24%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+.entrada .entrada-faixa :is(h1, h2) { margin: 0; line-height: 1.25; }
+.entrada .entrada-faixa b { color: #ff6b6b; }
+.entrada .entrada-corpo { display: flex; flex-direction: column; gap: .75rem; padding: 1.3rem 1.25rem; }
+.entrada .entrada-corpo p { margin: 0; }
+.entrada .entrada-corpo label { margin: 0; gap: .35rem; font-size: .95rem; color: var(--texto); }
+.entrada .entrada-corpo input { width: 100%; min-height: 46px; }
+.entrada .entrada-corpo button { min-height: 46px; }
+.entrada .entrar { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .25rem; font-size: 1.05rem; }
+.entrada .erro, .entrada .ok { animation: subir var(--medio) var(--suave); }
+.entrada .entrada-corpo form { display: flex; flex-direction: column; gap: .75rem; }
+.entrada .entrada-corpo .acoes { margin-top: .25rem; }
+.entrada .entrada-corpo .acoes button:first-child { flex: 1; }
+.entrada .login-tema button.icone { width: 42px; height: 42px; background: var(--cartao); }
+.entrada .login-tema button.icone:hover { background: var(--azul-claro); }
+
+/* ---------- Início: cartões dos sistemas ---------- */
+.inicio h2 { margin: .4rem 0 0; font-size: 1.6rem; }
+.inicio h3 { color: var(--sutil); }
+.inicio .grade-sistemas { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
+.inicio h3 + .grade-sistemas { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: .75rem; margin-top: .6rem; }
+.inicio .cartao.sistema { border-radius: 14px; }
+.inicio .cartao.sistema:not(.adm) { min-height: 122px; }
+.inicio .cartao.vazio { grid-column: 1 / -1; margin: 0; }
+.inicio .esqueleto { height: 122px; border-radius: 14px; }
+.inicio .sis-icone { border-radius: 15px; transition: transform var(--medio) var(--suave); }
+.inicio .sis-texto { flex: 1; line-height: 1.35; }
+.inicio .sistema:not(.adm) .sis-texto b { font-size: 1.25rem; }
+.inicio .sis-texto small { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; margin-top: .35rem; }
+.inicio .sis-perfil { padding: .1rem .55rem; border-radius: 99px; background: var(--azul-claro); color: var(--azul); font-weight: 600; }
+
+/* A seta diz que o cartão abre; ao passar o mouse, acende */
+.inicio .sis-abrir { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--azul-claro); color: var(--azul); transition: background-color var(--rapido), color var(--rapido), transform var(--medio) var(--suave); }
+.inicio a.sistema:focus-visible .sis-abrir { background: var(--botao); color: #fff; }
+.inicio a.sistema:active { transform: scale(.985); }
+@media (hover: hover) {
+  .inicio a.sistema:hover .sis-abrir { background: var(--botao); color: #fff; transform: translateX(3px); }
+  .inicio a.sistema:hover .sis-icone { transform: scale(1.05); }
+}
+
+/* Ainda não disponível: tracejado, sem sombra nem seta, com o texto legível */
+.inicio .cartao.sistema.parado { opacity: 1; border: 1px dashed color-mix(in srgb, var(--sutil) 60%, transparent); background: none; }
+.inicio .sistema.parado .sis-icone { filter: grayscale(1); opacity: .55; }
+
+/* Administração: mesma linguagem, mais discreta */
+.inicio .cartao.sistema.adm { gap: .8rem; padding: .7rem .9rem; border-radius: var(--raio); }
+.inicio .sistema.adm .adm-icone { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--azul-claro); color: var(--azul); }
+.inicio .sistema.adm .adm-seta { color: var(--sutil); transition: transform var(--medio) var(--suave); }
+@media (hover: hover) { .inicio a.adm:hover .adm-seta { transform: translateX(3px); } }
+.inicio .espaco-banco { animation: surgir var(--medio) ease-out; }
+
+@media (max-width: 700px) {
+  .inicio .grade-sistemas { gap: .75rem; margin-bottom: 1.5rem; }
+  .inicio .cartao.sistema:not(.adm) { min-height: 104px; padding: 1rem; gap: .85rem; }
+  .inicio .esqueleto { height: 104px; }
+}

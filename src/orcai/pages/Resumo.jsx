@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, msgErro } from '../lib/supabase'
 import { brl, brl0, num, porNumero } from '../lib/util'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-obras.css'
 
 // Resumo da obra: custo de material e de mão de obra por apropriação, por m² e por unidade,
 // para as apropriações principais (o "grupo macro" das planilhas) e para todas.
@@ -48,7 +50,7 @@ export default function Resumo({ rev }) {
   }, [dados, grupo])
 
   if (erro) return <p className="erro">{erro}</p>
-  if (!dados) return <p>Carregando…</p>
+  if (!dados) return <Carregando linhas={3} altura={130} />
   const soma = ls => ls.reduce((s, l) => ({ mat: s.mat + l.mat, mo: s.mo + l.mo, total: s.total + l.total }), { mat: 0, mo: 0, total: 0 })
   const geral = soma(dados.linhas), princ = soma(dados.linhas.filter(l => l.principal))
   const { doGrupo, disc } = visao
@@ -63,7 +65,7 @@ export default function Resumo({ rev }) {
           {Object.entries(GRUPOS).map(([k, g]) => <button type="button" key={k} className={grupo === k ? 'ligado' : ''} aria-pressed={grupo === k} onClick={() => setGrupo(k)}>{g.nome}</button>)}
         </div>
       </div>
-      <Bloco titulo={GRUPOS[grupo].nome} explica={GRUPOS[grupo].explica} v={grupo === 'todas' ? geral : princ} geral={grupo === 'todas' ? 0 : geral.total} area={area} uh={uh} />
+      <Bloco key={grupo} titulo={GRUPOS[grupo].nome} explica={GRUPOS[grupo].explica} v={grupo === 'todas' ? geral : princ} geral={grupo === 'todas' ? 0 : geral.total} area={area} uh={uh} />
       {(!area || !uh) && <p className="aviso-linha pequeno">Para ver o custo por m² e por unidade, preencha {!area && 'a área total construída'}{!area && !uh && ' e '}{!uh && 'o número de apartamentos'} em <Link to={`/orcai/obras/${rev.obra_id}/dados`}>Dados da obra</Link>.</p>}
 
       <div className="resumo-graficos">
@@ -102,7 +104,7 @@ function Bloco({ titulo, explica, v, geral, area, uh }) {
     <section className="cartao resumo-bloco">
       <h3>{titulo}</h3>
       <p className="sutil pequeno">{explica}</p>
-      <div className="resumo-total" title={brl(v.total)}>{brl0(v.total)}{geral > 0 && <span className="sutil"> · {num(v.total / geral * 100, 1)}% do total geral</span>}</div>
+      <div className="resumo-total" title={brl(v.total)}>{brl0(v.total)}{geral > 0 && <span className="sutil">{num(v.total / geral * 100, 1)}% do total geral</span>}</div>
       <dl className="resumo-numeros">
         <div><dt>Por m²</dt><dd>{area > 0 ? brl0(v.total / area) : '—'}</dd></div>
         <div><dt>Por unidade</dt><dd>{uh > 0 ? brl0(v.total / uh) : '—'}</dd></div>

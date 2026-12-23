@@ -6,6 +6,8 @@ import { useSistema } from '../../comum/sistema'
 import { brl0, mesAno, num } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
 import LinkObras from '../../comum/LinkObras'
+import { BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
+import '../visual-obras.css'
 
 export default function Obras() {
   const { pode } = useSistema()
@@ -22,14 +24,14 @@ export default function Obras() {
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
-  if (!obras) return <p>Carregando…</p>
+  if (!obras) return <Carregando linhas={3} altura={150} />
   const visiveis = obras.filter(o => o.ativa || arquivadas)
   return (
     <>
       <div className="titulo-linha">
         <h2>Obras</h2>
         {obras.some(o => !o.ativa) && <Chave ligado={arquivadas} aoMudar={setArquivadas} rotulo="Mostrar arquivadas" />}
-        {pode('cad_obras') && <button className="com-icone" onClick={() => setJanela('nova')}><Plus size={18} /> Incluir obra</button>}
+        {pode('cad_obras') && <Ima><button className="com-icone" onClick={() => setJanela('nova')}><Plus size={18} /> Incluir obra</button></Ima>}
       </div>
       {erro && <p className="erro">{erro}</p>}
       {!visiveis.length && !erro && (
@@ -37,9 +39,9 @@ export default function Obras() {
           <p>{pode('cad_obras') ? 'Nenhuma obra ainda. Clique em "Incluir obra" para começar.' : 'Nenhuma obra ligada a você. Fale com o gestor.'}</p>
         </div>
       )}
-      <div className="grade-obras">
+      <div className="grade-obras cascata">
         {visiveis.map(o => (
-          <div key={o.id} className={`cartao obra ${o.ativa ? '' : 'inativa'}`}>
+          <div key={o.id} className={`cartao obra elevar ${o.ativa ? '' : 'inativa'}`}>
             <Link to={`/orcai/obras/${o.obra_id}/levantamento`}>
               <b>{o.obra}</b>
               <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
@@ -131,10 +133,10 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
         </div>
       </form>
       {confirma != null && (
-        <div className="painel">
+        <div className="painel excluir">
           <p>Apaga o orçamento desta obra, com <b>{num(obra.itens, 0)} itens</b> de levantamento e <b>{num(obra.tarefas, 0)} tarefas</b> de mão de obra. Não dá para desfazer. Para só esconder, desligue "Orçamento ativo". A obra continua na lista comum e nos outros sistemas.</p>
           <label>Digite o nome da obra para confirmar<input value={confirma} onChange={e => setConfirma(e.target.value)} autoFocus /></label>
-          <button type="button" className="perigo-cheio" disabled={confirma.trim() !== obra.obra} onClick={excluir}>Excluir tudo</button>
+          <BotaoSegurar className="perigo-cheio" disabled={confirma.trim() !== obra.obra} aoConfirmar={excluir}>Excluir tudo</BotaoSegurar>
         </div>
       )}
     </Janela>

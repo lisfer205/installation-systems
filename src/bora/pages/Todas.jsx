@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Download, Save, Trash2 } from 'lucide-react'
+import { Download, Save, Search, SearchX, Trash2 } from 'lucide-react'
 import { Janela, SelecaoMultipla } from '../../comum/ui'
+import { BotaoAcao, BotaoSegurar, Carregando } from '../../comum/efeitos'
 import { normalizar } from '../../comum/util'
 import { msgErro } from '../../comum/supabase'
 import { useBora } from '../lib/dados'
@@ -9,7 +10,7 @@ import {
   paraQuemPassar, podeCampos, porUrgencia, statusPermitidos,
 } from '../lib/regras'
 import { exportar } from '../lib/excel'
-import { CampoData, CampoEscolha, CampoTexto, CardDemanda, Confirmar, Contadores, TopoDemanda } from '../components/Comuns'
+import { CampoData, CampoEscolha, CampoTexto, CardDemanda, Confirmar, Contadores, IconeGravar, TopoDemanda } from '../components/Comuns'
 import { AvisoFaltando, CamposLeitura, EditorCampos, Etapas, EtapasLeitura } from '../components/CamposCategoria'
 
 const POR_VEZ = 30
@@ -49,13 +50,13 @@ export default function Todas() {
   const lista = [...abertas, ...filtradas.filter(e => !e.aberta).sort(maisRecente)]
   const editaAlgo = camposEditaveis(u, {}).size > 0 || u.podeAlgum('andamento_todas', 'prazo_todas') || u.equipe.length > 0
   const filtro = (rotulo, k, opcoes, vazio) => (
-    <div className="campo" key={k}>{rotulo}<SelecaoMultipla opcoes={opcoes} selecionados={escolhidos(k)} aoAlternar={alternar(k)} vazio={vazio} /></div>
+    <div className={`campo ${escolhidos(k).length ? 'com-escolha' : ''}`} key={k}>{rotulo}<SelecaoMultipla opcoes={opcoes} selecionados={escolhidos(k)} aoAlternar={alternar(k)} vazio={vazio} /></div>
   )
   return (
     <>
       <h2>Todas as demandas</h2>
       <p className="sutil">Filtre, busque e toque no card para ver o detalhe{editaAlgo ? ' e editar.' : '.'}</p>
-      <input className="busca larga" type="search" aria-label="Buscar" placeholder="Título, descrição, observações ou #ID" value={busca} onChange={e => setBusca(e.target.value)} />
+      <div className="campo-busca"><Search size={18} aria-hidden="true" /><input className="busca larga" type="search" aria-label="Buscar" placeholder="Título, descrição, observações ou #ID" value={busca} onChange={e => setBusca(e.target.value)} /></div>
       <div className="filtros">
         {filtro('Responsável', 'responsavel', opcoesResp, 'Todos')}
         {filtro('Obra', 'obra', opcoesObra, 'Todas')}
@@ -69,9 +70,9 @@ export default function Todas() {
       <Contadores abertas={abertas} />
       <div className="linha separado">
         <span className="sutil pequeno">{lista.length} de {demandas.length} demandas.</span>
-        {u.pode('exportar') && <button type="button" className="secundario mini com-icone" onClick={() => exportar(lista, bora).catch(e => avisar('erro', msgErro(e)))}><Download size={15} /> Exportar para Excel</button>}
+        {u.pode('exportar') && <BotaoAcao className="secundario mini com-icone" aoClicar={() => exportar(lista, bora).catch(e => { avisar('erro', msgErro(e)); return false })}><Download size={15} /> Exportar para Excel</BotaoAcao>}
       </div>
-      {!lista.length && <p className="cartao">Nenhuma demanda com esses filtros.</p>}
+      {!lista.length && <p className="cartao vazio"><SearchX size={28} />Nenhuma demanda com esses filtros.</p>}
       <div className="cards">{lista.slice(0, quantas).map(e => <CardDemanda key={e.id} e={e} responsavel aoAbrir={() => setAberta(e)} />)}</div>
       {lista.length > quantas && <button type="button" className="secundario larga" onClick={() => setQuantas(quantas + POR_VEZ)}>Mostrar mais ({lista.length - quantas} restantes)</button>}
       {aberta && <JanelaDetalhe key={aberta.id} foto={aberta} aoFechar={() => setAberta(null)} />}
@@ -178,7 +179,7 @@ function Detalhe({ e, nome, aoFechar, aoConflito }) {
       <CampoTexto {...props('observacoes')} linhas={3} />
       <CampoTexto {...props('revisao')} ajuda="Apague o texto para tirar a demanda da Faxina." />
       {erro && <p className="erro">{erro}</p>}
-      <button className="com-icone larga" disabled={gravando}><Save size={16} /> Salvar alterações</button>
+      <div className="barra-salvar"><button className="com-icone larga" disabled={gravando}><IconeGravar icone={Save} gravando={gravando} /> Salvar alterações</button></div>
     </form>
   )
 }
@@ -197,6 +198,7 @@ function Historico({ id }) {
     <details className="dobra" onToggle={abrir}>
       <summary>Ver histórico de alterações</summary>
       {erro && <p className="erro">{erro}</p>}
+      {!linhas && !erro && <Carregando linhas={3} altura={28} />}
       {linhas && !linhas.length && <p className="sutil pequeno">Sem registros.</p>}
       {linhas?.length > 0 && (
         <div className="tabela-rolavel baixa">
@@ -222,7 +224,7 @@ function Excluir({ e, aoFechar, aoConflito }) {
   return (
     <Confirmar rotulo="Excluir" icone={Trash2} className="perigo mini">
       <p>Excluir <b>#{e.id}</b> de vez? Para guardar o registro, prefira o status Cancelada.</p>
-      <button type="button" className="perigo-cheio mini" disabled={gravando} onClick={excluir}>Sim, excluir</button>
+      <BotaoSegurar className="perigo-cheio mini" disabled={gravando} aoConfirmar={excluir}><Trash2 size={15} /> Segure para excluir</BotaoSegurar>
     </Confirmar>
   )
 }

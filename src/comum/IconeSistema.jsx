@@ -35,6 +35,14 @@ const ICONES = {
       <Tracinhos x={26} y={21.8} cor="#fff" e={0.72} />
     </>
   )],
+  // mapa dobrado com os tracinhos: os mapas de concorrência
+  mapas: [VERMELHO, (
+    <>
+      <path d="M11 18.5L25 13L39 18.5L53 13V45.5L39 51L25 45.5L11 51Z" fill="#fff" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M25 13V45.5M39 18.5V51" stroke={VERMELHO} strokeWidth="2.4" />
+      <Tracinhos x={25.2} y={29} cor={AZUL} e={0.8} />
+    </>
+  )],
 }
 
 export default function IconeSistema({ id, tamanho }) {

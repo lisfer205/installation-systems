@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos } from '../lib/base'
@@ -14,6 +14,8 @@ import Itens from '../components/Itens'
 import { TarefasDaApropriacao } from '../components/Tarefas'
 import { EditarApropriacao, EditarSub, Verba } from '../components/FormulariosLev'
 import { BotaoAjuda } from '../components/Ajuda'
+import { CampoBusca, ConfirmarExclusao } from '../components/Visual'
+import { BotaoAcao, Carregando, Ima } from '../../comum/efeitos'
 
 const ICONE = { a_fazer: Circle, fazendo: CircleDot, pronta: CircleCheck, nao_se_aplica: Ban }
 
@@ -49,15 +51,15 @@ export default function Levantamento({ rev, aoMudar }) {
   useEffect(() => () => clearTimeout(espera.current), [])
 
   if (erro) return <p className="erro">{erro}</p>
-  if (!lista) return <p>Carregando…</p>
+  if (!lista) return <Carregando linhas={6} altura={42} />
   const sel = apr ? lista.find(a => a.numero === apr) : lista.find(a => a.situacao !== 'nao_se_aplica')
   const f = normalizar(filtro)
   const visiveis = lista.filter(a => (f ? normalizar(`${a.numero} ${a.nome}`).includes(f) : todas || a.situacao !== 'nao_se_aplica' || a.id === sel?.id))
   const escondidas = lista.filter(a => a.situacao === 'nao_se_aplica').length
   return (
-    <div className="lev">
+    <div className="lev revelar">
       <aside className="lev-menu">
-        <input value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="Procurar apropriação…" aria-label="Procurar apropriação" />
+        <CampoBusca value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="Procurar apropriação…" aria-label="Procurar apropriação" />
         <div className="lev-lista">
           {disciplinas.map(d => {
             const aprs = visiveis.filter(a => a.disciplina_id === d.id)
@@ -103,6 +105,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   const [janela, setJanela] = useState(null)      // 'nova' | 'copiar' | 'editar'
   const [erro, setErro] = useState('')
   const [desfazer, setDesfazer] = useState(null)  // { texto, acao }
+  const [saindo, setSaindo] = useState(null)      // subapropriação que espera a confirmação para sair
 
   const edita = rev.situacao === 'edicao' && (pode('editar_todas')
     || (pode('editar_levantamento') && (!apr.responsavel_id || apr.responsavel_id === usuario.id)))
@@ -157,15 +160,21 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   async function duplicar(s) {
     setErro('')
     const { data, error } = await supabase.rpc('copiar_sub', { p_sub: s.id, p_apropriacao: apr.id, p_nome: `${s.nome} (CÓPIA)` })
-    if (error) return setErro(msgErro(error))
+    if (error) { setErro(msgErro(error)); return false }
     await carregar(data); aoMudar()
   }
+  // devolve a mensagem de erro, ou nada se deu certo
   async function excluirSub(s) {
-    const n = porSub.get(s.id)?.length ?? 0
-    if (n && !confirm(`Excluir "${s.nome}" com ${n} itens?\n\nNão dá para desfazer.`)) return
     const { error } = await supabase.from('subapropriacoes').delete().eq('id', s.id)
-    if (error) return setErro(msgErro(error))
+    if (error) return msgErro(error)
     await carregar(); aoMudar()
+  }
+  // vazia sai direto; com itens, confirma antes
+  async function pedirExclusao(s) {
+    const n = porSub.get(s.id)?.length
+    if (n) return setSaindo({ id: s.id, nome: s.nome, n })
+    const falha = await excluirSub(s)
+    if (falha) setErro(falha)
   }
 
   const indicador = parametros.find(p => p.id === apr.indicador_id)
@@ -198,16 +207,16 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
       {erro && <p className="erro">{erro}</p>}
       {!edita && <p className="aviso pequeno">{rev.situacao === 'fechada' ? 'Revisão fechada: só leitura.' : 'Você pode ver, mas não editar esta apropriação.'}</p>}
 
-      {!subs ? <p>Carregando…</p> : subs.map(s => (
+      {!subs ? <Carregando linhas={3} /> : subs.map(s => (
         <Sub key={s.id} sub={s} itens={porSub.get(s.id) ?? []} parametros={parametros} edita={edita} rev={rev} alvoItem={alvoItem} aberta={abertas.has(s.id)}
           aoAbrir={() => setAbertas(v => { const n = new Set(v); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n })}
           recarregarItens={recarregarItens} recarregar={async () => { await carregar(s.id); aoMudar() }}
-          aoDuplicar={() => duplicar(s)} aoExcluir={() => excluirSub(s)} aoDesfazer={setDesfazer} />
+          aoDuplicar={() => duplicar(s)} aoExcluir={() => pedirExclusao(s)} aoDesfazer={setDesfazer} />
       ))}
       {subs && !subs.length && <div className="cartao vazio"><p className="sutil">Nenhuma subapropriação ainda. Crie uma (ex.: "Aptos de canto", "Hall", "Garagem") ou copie de outra.</p></div>}
       {edita && subs && (
         <div className="acoes">
-          <button type="button" className="secundario com-icone" onClick={() => setJanela('nova')}><Plus size={17} /> Subapropriação</button>
+          <Ima><button type="button" className={`com-icone ${subs.length ? 'secundario' : ''}`} onClick={() => setJanela('nova')}><Plus size={17} /> Subapropriação</button></Ima>
           <button type="button" className="secundario com-icone" onClick={() => setJanela('copiar')}><Copy size={16} /> Copiar de…</button>
         </div>
       )}
@@ -221,6 +230,11 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
       )}
       {janela === 'copiar' && <CopiarDe rev={rev} apropriacao={apr} aoFechar={() => setJanela(null)} aoCopiar={async id => { await carregar(id); aoMudar() }} />}
       {janela === 'editar' && <EditarApropriacao apr={apr} parametros={parametros} usuarios={usuarios} salvar={mudarApr} aoFechar={() => setJanela(null)} />}
+      {saindo && (
+        <ConfirmarExclusao titulo="Excluir subapropriação" excluir={() => excluirSub(saindo)} aoFechar={() => setSaindo(null)}>
+          Excluir <b>{saindo.nome}</b> com {saindo.n} itens?
+        </ConfirmarExclusao>
+      )}
       {desfazer && (
         <div className="aviso-baixo" role="status">
           <span>{desfazer.texto}</span>
@@ -254,9 +268,9 @@ function Sub({ sub, itens, parametros, edita, rev, alvoItem, aberta, aoAbrir, re
     setFocar(data.id)
   }
   return (
-    <div className="cartao sub">
+    <div className={`cartao sub ${aberta ? 'aberta' : ''}`}>
       <div className="sub-topo">
-        <button type="button" className="icone" onClick={aoAbrir} aria-expanded={aberta} aria-label={aberta ? 'Recolher' : 'Abrir'}>{aberta ? <ChevronDown size={18} /> : <ChevronRight size={18} />}</button>
+        <button type="button" className="icone" onClick={aoAbrir} aria-expanded={aberta} aria-label={aberta ? 'Recolher' : 'Abrir'}><ChevronRight size={18} className="seta" /></button>
         <button type="button" className="sub-nome" onClick={aoAbrir}>{sub.nome}</button>
         {edita && <BotaoIcone icone={Pencil} titulo="Renomear" aoClicar={() => setJanela('nome')} tamanho={14} />}
         <button type="button" className={`mult ${mult == null ? 'falta' : ''}`} disabled={!edita} onClick={() => setJanela('mult')} title={param ? `Parâmetro: ${param.nome}` : 'Multiplicador digitado'}>
@@ -269,7 +283,7 @@ function Sub({ sub, itens, parametros, edita, rev, alvoItem, aberta, aoAbrir, re
         {edita && (
           <span className="sub-acoes">
             <BotaoIcone icone={ClipboardPaste} titulo="Colar do Excel" aoClicar={() => setJanela('colar')} tamanho={17} />
-            <BotaoIcone icone={CopyPlus} titulo="Duplicar aqui" aoClicar={aoDuplicar} tamanho={17} />
+            <BotaoAcao className="icone" title="Duplicar aqui" aria-label="Duplicar aqui" aoClicar={aoDuplicar}><CopyPlus size={17} /></BotaoAcao>
             <BotaoIcone icone={Trash2} titulo="Excluir subapropriação" perigo aoClicar={aoExcluir} tamanho={17} />
           </span>
         )}

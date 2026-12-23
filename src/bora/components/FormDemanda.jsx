@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Lightbulb, Save } from 'lucide-react'
 import { useBora } from '../lib/dados'
 import { AJUDA_INICIO_PREVISTO, AJUDA_INICIO_REAL, camposEditaveis, extrasTravados, podeAndamento, podeCampos, podeCheckIn, podeSugerirEdicao, statusPermitidos } from '../lib/regras'
-import { CampoData, CampoEscolha, CampoTexto } from './Comuns'
+import { CampoData, CampoEscolha, CampoTexto, IconeGravar } from './Comuns'
 import { AvisoFaltando, CamposLeitura, EditorCampos, Etapas, EtapasLeitura } from './CamposCategoria'
 
 // A demanda como estava ao abrir a janela: a gravação recusa se alguém mudou depois, e aí a janela passa a mostrar a atual.
@@ -70,8 +70,8 @@ export function FormDemanda({ e, aoFechar, atualizar, mapa }) {
         </div>
       )}
       {erro && <p className="erro">{erro}</p>}
-      <div className="acoes quebra-linha">
-        {(andamento || prazo || extras || marca) && <button className="com-icone" disabled={gravando}><Save size={16} /> Salvar</button>}
+      <div className="acoes quebra-linha barra-salvar">
+        {(andamento || prazo || extras || marca) && <button className="com-icone" disabled={gravando}><IconeGravar icone={Save} gravando={gravando} /> Salvar</button>}
         {!mapa && podeSugerirEdicao(u, e) && (e.pendente ? <span className="sutil pequeno">Sugestão de alteração #{e.pendente.id} aguardando o gestor.</span> : (
           <button type="button" className="link com-icone" title="Início previsto, prazo, prioridade, responsável, título, descrição ou cancelamento. O gestor aprova."
             onClick={() => navegar(`/bora/sugerir?demanda=${e.id}`)}><Lightbulb size={15} /> {prazo ? 'Sugerir alteração' : 'Pedir mudança de datas ou outra alteração'}</button>

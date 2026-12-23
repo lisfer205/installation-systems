@@ -3,6 +3,8 @@ import { Minus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { agruparPorAla, lerAlas } from '../lib/alas'
 import { BotaoIcone, Janela } from '../../comum/ui'
+import { BotaoAcao } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 // Como os aptos são numerados (pav = 15, apto = 1)
 export const FORMATOS = {
@@ -36,7 +38,6 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
   const [cfg, setCfg] = useState({ ini: 1, fim: 15, aptos: 4, formato: 'cem', sufixo: 'A', comAlas: false, alas: 'A, B', continua: false })
   const [pavs, setPavs] = useState(null)       // [{ numero, nome, peso, aptos: [{ nome, ala }] }], do alto para baixo
   const [erro, setErro] = useState('')
-  const [salvando, setSalvando] = useState(false)
 
   const alas = cfg.comAlas ? lerAlas(cfg.alas) : []
   const formato = FORMATOS[cfg.formato]
@@ -113,10 +114,9 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
   async function criar() {
     setErro('')
     const lista = pavs.filter(p => p.aptos.length || p.nome)
-    if (!lista.length) return setErro('A torre precisa de pelo menos um pavimento.')
+    if (!lista.length) { setErro('A torre precisa de pelo menos um pavimento.'); return false }
     const repetidos = lista.flatMap(p => p.aptos.map(a => a.nome).filter((a, i, t) => t.indexOf(a) !== i))
-    if (repetidos.length) return setErro(`Apto repetido no mesmo pavimento: ${[...new Set(repetidos)].join(', ')}`)
-    setSalvando(true)
+    if (repetidos.length) { setErro(`Apto repetido no mesmo pavimento: ${[...new Set(repetidos)].join(', ')}`); return false }
     const { error } = await supabase.rpc('criar_torre', {
       p: {
         obra_id: obraId, nome: nome.trim(),
@@ -126,8 +126,7 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
         })),
       },
     })
-    setSalvando(false)
-    if (error) return setErro(msgErro(error))
+    if (error) { setErro(msgErro(error)); return false }
     aoCriar()
   }
 
@@ -142,7 +141,7 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
       </ol>
 
       {passo === 1 && (
-        <form onSubmit={avancar1}>
+        <form className="passo-tela" onSubmit={avancar1}>
           <label>Nome da torre<input value={nome} onChange={e => setNome(e.target.value)} placeholder="Ex.: Torre AB" autoFocus required /></label>
           {torres.length > 0 && (
             <label>Começar de
@@ -164,7 +163,7 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
       )}
 
       {passo === 2 && (
-        <>
+        <div className="passo-tela">
           <div className="linha">
             <label>Do pavimento<input type="number" inputMode="numeric" value={cfg.ini} onChange={e => setCfg({ ...cfg, ini: e.target.value })} /></label>
             <label>até o<input type="number" inputMode="numeric" value={cfg.fim} onChange={e => setCfg({ ...cfg, fim: e.target.value })} /></label>
@@ -215,17 +214,17 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
             <button className="secundario" onClick={() => setPasso(1)}>Voltar</button>
             <button disabled={!geradas.length} onClick={() => { setPavs(geradas); setPasso(3) }}>Continuar</button>
           </div>
-        </>
+        </div>
       )}
 
       {passo === 3 && pavs && (
-        <>
+        <div className="passo-tela">
           <p className="pequeno sutil">
             <b>{nome}</b>: {pavs.length} pavimentos, {total(pavs)} aptos. Toque no andar para alternar peso 1 / 0,5 (meio pavimento tipo).
             Toque num apto para renomear ou remover.{temAlas && ' Os botões − e + ficam em cada ala.'}
           </p>
           <div className="assistente-torre">
-            <button type="button" className="mini secundario" onClick={adicionarAndar}><Plus size={14} /> Andar acima</button>
+            <button type="button" className="mini secundario com-icone" onClick={adicionarAndar}><Plus size={14} /> Andar acima</button>
             {pavs.map((p, i) => (
               <div key={`${p.numero}-${i}`} className="pavimento">
                 <button type="button" className={`rotulo-pav ${p.peso !== 1 ? 'meio' : ''}`} title="Alternar peso 1 / 0,5"
@@ -253,9 +252,9 @@ export default function AssistenteTorre({ obraId, torres, aoFechar, aoCriar }) {
           {erro && <p className="erro">{erro}</p>}
           <div className="acoes">
             <button className="secundario" onClick={() => setPasso(copiar ? 1 : 2)}>Voltar</button>
-            <button disabled={salvando} onClick={criar}>{salvando ? 'Criando…' : `Criar ${nome.trim()}`}</button>
+            <BotaoAcao aoClicar={criar}>Criar {nome.trim()}</BotaoAcao>
           </div>
-        </>
+        </div>
       )}
     </Janela>
   )

@@ -7,6 +7,7 @@ import { TIPOS, MOTIVOS_IMPRODUTIVO, divisaoPadrao, horasUteis, horasFora, todas
 import { montarArvore, interpretarLocais, descreverLocais, norm } from '../lib/locaisTexto'
 import { imprimirFicha } from '../lib/ficha'
 import { BotaoIcone } from '../../comum/ui'
+import { BotaoAcao, BotaoSegurar, Ima } from '../../comum/efeitos'
 import GradeLocais from '../components/GradeLocais'
 import { EscolherColaboradores, agruparServicos } from './Lancar'
 
@@ -34,6 +35,8 @@ const expedienteDoDia = dia => {
 let seq = 0
 const novaLinha = (base = {}) => ({ k: `${Date.now()}-${seq++}`, dia: hoje(), tipo: 'tarefa', ini: '07:00', fim: '', serv: '', chave: null, loc: '', pct: 100, fora: [], obs: '', ...base })
 const rotuloServico = s => `${s.codigo ? s.codigo + ' · ' : ''}${s.descricao} (${NIVEL_CURTO[s.nivel]})`
+// Campo da linha: o nome só aparece no cartão (celular e tela estreita); na tabela quem diz é o cabeçalho
+const Campo = ({ rotulo, largo, children }) => <label className={`lote-campo ${largo ? 'largo' : ''}`}><span className="lote-rotulo">{rotulo}</span>{children}</label>
 const vazia = l => !l.fim && !l.serv && !l.loc && !l.obs
 const instante = (dia, h) => (dia && /^\d{1,2}:\d{2}$/.test(h) ? new Date(`${dia}T${h.padStart(5, '0')}`) : null)
 
@@ -56,7 +59,7 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
   const [gradeAberta, setGradeAberta] = useState(null)   // k da linha
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState('')
-  const [salvando, setSalvando] = useState(false)
+  const falhar = m => { setErro(m); return false }     // false = o botão não mostra o visto
 
   const servicos = useMemo(() => agruparServicos(dados.tarefas), [dados.tarefas])
   const porChave = useMemo(() => new Map(servicos.map(s => [s.chave, s])), [servicos])
@@ -150,8 +153,8 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
 
   async function gravar() {
     setErro(''); setOk('')
-    if (!cheias.length) return setErro('Nenhuma linha preenchida.')
-    if (comProblema.length) return setErro(`Corrija as linhas marcadas (${comProblema.map(x => x.n).join(', ')}).`)
+    if (!cheias.length) return falhar('Nenhuma linha preenchida.')
+    if (comProblema.length) return falhar(`Corrija as linhas marcadas (${comProblema.map(x => x.n).join(', ')}).`)
     const usarPartes = r.partes && equipe.length > 1
     const p = cheias.map(x => {
       const l = x.l
@@ -166,15 +169,13 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
         colaboradores: x.time.map(c => ({ id: c.id, participacao: l.tipo === 'tarefa' && usarPartes && timeInteiro ? Number(r.partes[c.id]) : null })),
       }
     })
-    setSalvando(true)
     const { data, error } = await supabase.rpc('lancar_lote', { p })
-    setSalvando(false)
     if (error) {
       // "Linha 3: ..." conta só as linhas preenchidas: volta para o número da tela
       const m = /^Linha (\d+): ([\s\S]*)$/.exec(error.message || '')
       const n = m ? cheias[Number(m[1]) - 1]?.n : null
       const amigavel = erroLancamento({ ...error, message: m ? m[2] : error.message }, dados.colaboradores)
-      return setErro(n ? `Linha ${n}: ${amigavel || m[2]}` : (amigavel || msgErro(error)))
+      return falhar(n ? `Linha ${n}: ${amigavel || m[2]}` : (amigavel || msgErro(error)))
     }
     setOk(`${data.length} lançamento(s) gravado(s). Eles vão para a Aprovação.`)
     setR(x => ({ ...x, linhas: [novaLinha()] }))
@@ -183,7 +184,6 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
   }
 
   function limparTudo() {
-    if (!confirm('Apagar todas as linhas deste rascunho?')) return
     setR(x => ({ ...x, linhas: [novaLinha()] })); setOk(''); setErro('')
   }
 
@@ -247,29 +247,29 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
             <div className={`lote-linha ${x.problemas.length ? 'com-erro' : ''} ${x.vazia ? 'vazia' : ''}`}>
               <div className="lote-campos">
                 <span className="lote-n">{x.n}</span>
-                <input type="date" value={l.dia} max={hoje()} onChange={e => mudar(l.k, { dia: e.target.value })} aria-label="Dia" className="lote-data" />
-                <select value={l.tipo} onChange={e => mudar(l.k, { tipo: e.target.value, obs: '' })} aria-label="Tipo">
+                <Campo rotulo="Dia"><input type="date" value={l.dia} max={hoje()} onChange={e => mudar(l.k, { dia: e.target.value })} aria-label="Dia" className="lote-data" /></Campo>
+                <Campo rotulo="Tipo"><select value={l.tipo} onChange={e => mudar(l.k, { tipo: e.target.value, obs: '' })} aria-label="Tipo">
                   {tipos.map(t => <option key={t} value={t}>{TIPOS[t]}</option>)}
-                </select>
-                <input type="time" value={l.ini} onChange={e => mudar(l.k, { ini: e.target.value })} aria-label="Início" />
-                <input type="time" value={l.fim} onChange={e => mudar(l.k, { fim: e.target.value })} aria-label="Fim" />
+                </select></Campo>
+                <Campo rotulo="Início"><input type="time" value={l.ini} onChange={e => mudar(l.k, { ini: e.target.value })} aria-label="Início" /></Campo>
+                <Campo rotulo="Fim"><input type="time" value={l.fim} onChange={e => mudar(l.k, { fim: e.target.value })} aria-label="Fim" /></Campo>
                 {comItem ? (
                   <>
-                    <input className="lote-serv" list="servicos-lote" value={l.serv} placeholder="código ou nome"
-                      onChange={e => mudar(l.k, { serv: e.target.value, chave: acharServico(e.target.value) })} aria-label="Serviço" />
-                    <input className="lote-loc" value={l.loc} placeholder={x.servico ? exemploLocal(x.servico, arvore) : 'locais'}
-                      onChange={e => mudar(l.k, { loc: e.target.value })} aria-label="Locais" disabled={!x.servico} />
+                    <Campo rotulo="Serviço (código ou nome)" largo><input className="lote-serv" list="servicos-lote" value={l.serv} placeholder="código ou nome"
+                      onChange={e => mudar(l.k, { serv: e.target.value, chave: acharServico(e.target.value) })} aria-label="Serviço" /></Campo>
+                    <Campo rotulo="Locais" largo><input className="lote-loc" value={l.loc} placeholder={x.servico ? exemploLocal(x.servico, arvore) : 'locais'}
+                      onChange={e => mudar(l.k, { loc: e.target.value })} aria-label="Locais" disabled={!x.servico} /></Campo>
                   </>
                 ) : l.tipo === 'improdutivo' ? (
-                  <select className="lote-largo" value={l.obs} onChange={e => mudar(l.k, { obs: e.target.value })} aria-label="Motivo">
+                  <Campo rotulo="Motivo" largo><select className="lote-largo" value={l.obs} onChange={e => mudar(l.k, { obs: e.target.value })} aria-label="Motivo">
                     <option value="">Motivo…</option>
                     {MOTIVOS_IMPRODUTIVO.map(m => <option key={m}>{m}</option>)}
-                  </select>
+                  </select></Campo>
                 ) : (
-                  <input className="lote-largo" value={l.obs} placeholder="o que foi feito" onChange={e => mudar(l.k, { obs: e.target.value })} aria-label="Descrição" />
+                  <Campo rotulo="O que foi feito" largo><input className="lote-largo" value={l.obs} placeholder="o que foi feito" onChange={e => mudar(l.k, { obs: e.target.value })} aria-label="Descrição" /></Campo>
                 )}
                 {l.tipo === 'tarefa'
-                  ? <input type="number" min="1" max="100" inputMode="numeric" value={l.pct} onChange={e => mudar(l.k, { pct: e.target.value })} aria-label="%" className="lote-pct" />
+                  ? <Campo rotulo="%"><input type="number" min="1" max="100" inputMode="numeric" value={l.pct} onChange={e => mudar(l.k, { pct: e.target.value })} aria-label="%" className="lote-pct" /></Campo>
                   : <span />}
                 <span className="lote-valor">{x.valor != null && pode('ver_valores') ? brl(x.valor) : ''}</span>
                 <span className="lote-botoes">
@@ -284,7 +284,7 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
               {(l.verEquipe || semAlguem) && (
                 <div className="chips lote-equipe">
                   {equipe.map(c => (
-                    <button type="button" key={c.id} className={`chip ${l.fora.includes(c.id) ? '' : 'ligado'}`}
+                    <button type="button" key={c.id} className={`chip ${l.fora.includes(c.id) ? '' : 'ligado'}`} aria-pressed={!l.fora.includes(c.id)}
                       onClick={() => mudar(l.k, { fora: l.fora.includes(c.id) ? l.fora.filter(i => i !== c.id) : [...l.fora, c.id] })}>
                       {c.nome.split(' ').slice(0, 2).join(' ')}
                     </button>
@@ -317,7 +317,7 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
           {analisadas.some((x, i) => i > 0 && x.l.dia && analisadas[i - 1].l.dia && x.l.dia < analisadas[i - 1].l.dia) && (
             <button type="button" className="secundario" onClick={() => setR(y => ({ ...y, linhas: [...y.linhas].sort((a, b) => (a.dia || '').localeCompare(b.dia || '') || a.ini.localeCompare(b.ini)) }))}>Ordenar por dia</button>
           )}
-          <button type="button" className="secundario perigo" onClick={limparTudo}>Limpar</button>
+          <BotaoSegurar className="secundario perigo" aoConfirmar={limparTudo} title="Segure para apagar todas as linhas deste rascunho"><Trash2 size={16} /> Limpar</BotaoSegurar>
         </div>
         <p className="pequeno sutil">
           Locais: pavimentos <b>5 a 8</b> ou <b>5, 7</b>; aptos <b>501-504</b> ou o andar inteiro <b>5º</b>; com mais de uma torre, o nome dela na frente (<b>AB 5 a 8; C 3</b>); área comum pelo nome (<b>subsolo</b>).
@@ -332,11 +332,9 @@ export default function LancarLote({ obra, dados, aoSalvar }) {
           {totalFora > 0 && <b className="aviso-fora"> · {num(totalFora)} h fora</b>}
           {pode('ver_valores') && totalValor > 0 && <> · <b>{brl(totalValor)}</b></>}
         </span>
-        {erro && <p className="erro">{erro}</p>}
-        {ok && <p className="ok">{ok}</p>}
-        <button type="button" className="grande" disabled={salvando || !cheias.length} onClick={gravar}>
-          {salvando ? 'Gravando…' : `Gravar ${cheias.length || ''} lançamento(s)`}
-        </button>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        {ok && <p className="ok" role="status">{ok}</p>}
+        <Ima><BotaoAcao className="grande" disabled={!cheias.length} aoClicar={gravar}>Gravar {cheias.length || ''} lançamento(s)</BotaoAcao></Ima>
       </div>
     </div>
   )

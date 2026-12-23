@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Ban, CalendarDays, Check, CircleCheck, Clock, History, Inbox, Lightbulb, X } from 'lucide-react'
+import { Ban, CalendarDays, Check, CircleCheck, CircleUser, Clock, History, Inbox, Lightbulb, X } from 'lucide-react'
 import { useBora } from '../lib/dados'
 import { ABERTOS, COR_FAIXA, COR_STATUS, FAIXAS, faixa, indicadores, motivosAtencao, porPessoa, precisaDeAtencao, textoFaixa } from '../lib/regras'
 import { Modos } from '../components/Comuns'
 import { useFiltroGrupo } from '../components/Filtros'
 import { Barras, Legenda } from '../components/Graficos'
 import PainelMapas from './PainelMapas'
+import '../visual-painel.css'
 
 const SEM_RESPONSAVEL = '(sem responsável)'
 const contarPor = (lista, chave) => lista.reduce((s, e) => ({ ...s, [chave(e)]: (s[chave(e)] ?? 0) + 1 }), {})
@@ -18,7 +19,7 @@ export default function Painel() {
       <h2>Painel</h2>
       <p className="sutil">Quem está atrasado, bloqueado ou sem atualizar, e o que precisa de atenção agora.</p>
       <Modos abas rotulo="Painel" valor={aba} aoMudar={setAba} opcoes={[['geral', 'Geral'], ['mapas', 'B.I. dos Mapas']]} />
-      {aba === 'geral' ? <Geral /> : <PainelMapas />}
+      <div key={aba} className="aba-painel">{aba === 'geral' ? <Geral /> : <PainelMapas />}</div>
     </>
   )
 }
@@ -41,14 +42,14 @@ function Geral() {
       {campoGrupo && <div className="filtros">{campoGrupo}</div>}
       <Indicadores ind={ind} dias={config.dias_alerta_vermelho} pendentes={pendentes} hoje={hoje} />
       {u.podeAlgum('aprovar_sugestoes', 'aprovar_sugestoes_grupo') && pendentes > 0 && (
-        <p><Link className="com-icone" to="/bora/sugestoes"><Inbox size={16} /> {pendentes} sugestão(ões) aguardando decisão</Link></p>
+        <p><Link className="com-icone atalho-sugestoes" to="/bora/sugestoes"><Inbox size={16} /> {pendentes} sugestão(ões) aguardando decisão</Link></p>
       )}
 
       <h3>Por pessoa</h3>
       {!comAbertas.length ? <p className="cartao">Ninguém tem demandas abertas.</p> : (
         <>
           <Legenda itens={FAIXAS.map(f => [f, COR_FAIXA[f]])} />
-          <div className="pessoas">
+          <div className="pessoas cascata">
             {comAbertas.map(p => <CartaoPessoa key={p.id} p={p} nome={nome(p.id)} dias={config.dias_alerta_vermelho} escolhida={p.id === escolhida} aoTocar={() => setPessoa(p.id === escolhida ? null : p.id)} />)}
           </div>
           <p className="sutil pequeno">Toque numa pessoa para ver só as demandas dela. “Acima do limite” = mais de {limite} abertas.{sem.length > 0 && ` Sem demandas abertas: ${sem.join(', ')}.`}</p>
@@ -56,7 +57,7 @@ function Geral() {
       )}
 
       {escolhida !== null && (
-        <div className="linha-form separado"><span>Mostrando só as demandas de <b>{nome(escolhida)}</b> em “Precisa de atenção” e nos gráficos.</span>
+        <div className="linha-form separado so-pessoa"><span>Mostrando só as demandas de <b>{nome(escolhida)}</b> em “Precisa de atenção” e nos gráficos.</span>
           <button type="button" className="secundario mini com-icone" onClick={() => setPessoa(null)}><X size={15} /> Mostrar todos</button>
         </div>
       )}
@@ -82,7 +83,7 @@ function Indicadores({ ind, dias, pendentes, hoje }) {
     ['Sugestões pendentes', pendentes, 'amarelo', Lightbulb, 'aguardando decisão', pendentes > 0],
   ]
   return (
-    <div className="indicadores">
+    <div className="indicadores cascata">
       {itens.map(([rotulo, valor, cor, Icone, apoio, quente, dica, medidor]) => (
         <div key={rotulo} className={`indicador cor-${cor}${quente ? ' quente' : ''}`} title={dica}>
           <span className="icone-ind"><Icone size={20} /></span>
@@ -104,7 +105,7 @@ function CartaoPessoa({ p, nome, dias, escolhida, aoTocar }) {
   const ultima = p.ultima_atualizacao
   const faixas = FAIXAS.filter(f => p.faixas[f])
   return (
-    <button type="button" className={`pessoa${escolhida ? ' escolhida' : ''}`} aria-pressed={escolhida} onClick={aoTocar}>
+    <button type="button" className={`pessoa elevar${escolhida ? ' escolhida' : ''}`} aria-pressed={escolhida} onClick={aoTocar}>
       <span className="topo-pessoa"><span className="avatar">{iniciais(nome)}</span>
         <span><b>{nome}</b><small>última atualização: {ultima ? `${ultima.slice(8, 10)}/${ultima.slice(5, 7)} ${ultima.slice(11, 16)}` : 'nunca'}</small></span>
       </span>
@@ -125,7 +126,7 @@ function Atencao({ lista }) {
   return itens.map(e => (
     <div key={e.id} className={`card atencao cor-${COR_FAIXA[faixa(e)]}`}>
       <b>{e.titulo} <span className="sutil">#{e.id}</span></b>
-      <small>👤 {nomeDe(e.responsavel) || 'sem responsável'} · {obraDe(e.obra)}</small>
+      <small><CircleUser size={14} className="na-linha" /> {nomeDe(e.responsavel) || 'sem responsável'} · {obraDe(e.obra)}</small>
       <span className="motivos">{motivosAtencao(e).map(m => <span key={m}>{m}</span>)}</span>
     </div>
   ))

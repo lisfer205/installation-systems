@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { procurar, useInsumos } from '../lib/base'
 import { brl, mesAno } from '../lib/util'
+import { CampoBusca } from './Visual'
 
 // Busca na base: digita as palavras em qualquer ordem, ↑ ↓ escolhe, Enter inclui.
 export default function BuscaInsumo({ aoEscolher, placeholder = 'Incluir insumo: digite parte do nome…', inicial = '', refCampo, autoFoco }) {
@@ -26,7 +27,7 @@ export default function BuscaInsumo({ aoEscolher, placeholder = 'Incluir insumo:
   }
   return (
     <div className="busca-insumo">
-      <input ref={refCampo} value={texto} placeholder={placeholder}
+      <CampoBusca ref={refCampo} value={texto} placeholder={placeholder}
         aria-label="Buscar insumo na base" autoFocus={autoFoco}
         onChange={e => { setTexto(e.target.value); setPos(0); setAberta(true) }}
         onFocus={() => setAberta(true)} onBlur={() => setTimeout(() => setAberta(false), 150)} onKeyDown={tecla} />

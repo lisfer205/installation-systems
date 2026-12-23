@@ -1,11 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CalendarRange, ChevronDown, ChevronRight, MessageSquareText, Pencil, Plus, StretchHorizontal, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarRange, ChevronRight, MessageSquareText, Pencil, Plus, StretchHorizontal, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { brl, brl0, buscarTudo, EH_CONTA, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero, PROBLEMAS, qtd, somarMeses } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
-import { excluirTarefa, JanelaTarefa } from '../components/Tarefas'
+import { ExcluirTarefa, JanelaTarefa } from '../components/Tarefas'
+import { CampoBusca } from '../components/Visual'
+import { BotaoAcao, BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
 
 const chaveDe = (t, f, m) => `${t}:${f}:${m}`
 const horasCurta = v => (v ? v.toLocaleString('pt-BR', { maximumFractionDigits: v < 100 ? 1 : 0 }) : '')
@@ -91,7 +93,7 @@ export default function MaoDeObra({ rev, aoMudar }) {
     recalcular()
   }
 
-  if (!d) return erro ? <p className="erro">{erro}</p> : <p>Carregando…</p>
+  if (!d) return erro ? <p className="erro">{erro}</p> : <Carregando linhas={6} altura={42} />
   const apr = new Map(d.aprs.map(a => [a.id, a]))
   const editaTarefa = t => aberta && (pode('editar_todas') || (pode('editar_levantamento') && [null, usuario.id].includes(apr.get(t.apropriacao_id)?.responsavel_id ?? null)))
   const podeIncluir = aberta && (pode('editar_todas') || pode('editar_levantamento'))
@@ -101,12 +103,12 @@ export default function MaoDeObra({ rev, aoMudar }) {
 
   async function incluirPadrao() {
     const { data, error } = await supabase.rpc('incluir_tarefas_padrao', { p_revisao: rev.id })
-    if (error) return setErro(msgErro(error))
-    if (!data) return alert('Todas as tarefas padrão já estão nesta obra.')
+    if (error) { setErro(msgErro(error)); return false }
+    if (!data) { alert('Todas as tarefas padrão já estão nesta obra.'); return false }
     await mudou()
   }
   return (
-    <div className="mo">
+    <div className="mo revelar">
       <div className="titulo-linha">
         <div className="segmentos">
           {[['histograma', 'Histograma'], ['funcoes', 'Funções e encargos']].map(([k, v]) => <button type="button" key={k} className={parte === k ? 'ligado' : ''} onClick={() => setParte(k)}>{v}</button>)}
@@ -124,19 +126,19 @@ export default function MaoDeObra({ rev, aoMudar }) {
             <button type="button" className={`mini com-icone ${rev.mo_inicio ? 'secundario' : ''}`} disabled={!editaDados} onClick={() => setJanela({ tipo: 'periodo' })}>
               <CalendarRange size={15} /> {rev.mo_inicio ? `${mesAno(rev.mo_inicio)} a ${mesAno(somarMeses(rev.mo_inicio, rev.mo_meses - 1))} (${rev.mo_meses} meses)` : 'Definir início e duração'}
             </button>
-            {podeIncluir && <button type="button" className="secundario mini com-icone" onClick={() => setJanela({ tipo: 'tarefa' })}><Plus size={15} /> Tarefa</button>}
-            {podeIncluir && d.tarefas.length > 0 && <button type="button" className="secundario mini" onClick={incluirPadrao}>Incluir tarefas padrão que faltam</button>}
+            {podeIncluir && <button type="button" className={`mini com-icone ${rev.mo_inicio ? '' : 'secundario'}`} onClick={() => setJanela({ tipo: 'tarefa' })}><Plus size={15} /> Tarefa</button>}
+            {podeIncluir && d.tarefas.length > 0 && <BotaoAcao className="secundario mini" aoClicar={incluirPadrao}>Incluir tarefas padrão que faltam</BotaoAcao>}
           </div>
           {!d.tarefas.length ? (
             <div className="cartao vazio">
               <p>Nenhuma tarefa de mão de obra ainda.</p>
               {podeIncluir && <><p className="sutil">A lista padrão traz as tarefas do Now 111, cada uma na sua apropriação. Depois é só lançar as horas.</p>
-                <button type="button" onClick={incluirPadrao}>Começar com as tarefas padrão</button></>}
+                <Ima><BotaoAcao aoClicar={incluirPadrao}>Começar com as tarefas padrão</BotaoAcao></Ima></>}
             </div>
           ) : (
             <Histograma d={d} rev={rev} horas={horas} apr={apr} alvo={alvo} editaTarefa={editaTarefa} editaDados={editaDados}
               gravarHoras={gravarHoras} gravarPessoas={gravarPessoas} abrir={(tipo, tarefa) => setJanela({ tipo, tarefa })}
-              excluir={async t => { const falha = await excluirTarefa(t); falha ? setErro(falha) : mudou() }} />
+              excluir={t => setJanela({ tipo: 'excluir', tarefa: t })} />
           )}
           {porServico.length > 0 && (
             <div className="cartao">
@@ -166,6 +168,7 @@ export default function MaoDeObra({ rev, aoMudar }) {
       {janela?.tipo === 'periodo' && <Periodo rev={rev} temHoras={horas.size > 0} aoFechar={() => setJanela(null)} aoSalvar={aoMudar} />}
       {janela?.tipo === 'tarefa' && <JanelaTarefa tarefa={janela.tarefa} apropriacoes={d.aprs.filter(a => a.situacao !== 'nao_se_aplica' && editaTarefa({ apropriacao_id: a.id }))} rev={rev} parametros={d.parametros}
         edita={!janela.tarefa || editaTarefa(janela.tarefa)} ordem={Math.max(0, ...d.tarefas.map(t => t.ordem)) + 1} aoFechar={() => setJanela(null)} aoSalvar={mudou} />}
+      {janela?.tipo === 'excluir' && <ExcluirTarefa tarefa={janela.tarefa} aoFechar={() => setJanela(null)} aoExcluir={mudou} />}
       {janela?.tipo === 'distribuir' && <Distribuir tarefa={janela.tarefa} funcoes={d.funcoes} rev={rev} horas={horas} gravar={gravarHoras} aoFechar={() => setJanela(null)} />}
     </div>
   )
@@ -223,7 +226,7 @@ function Histograma({ d, rev, horas, apr, alvo, editaTarefa, editaDados, gravarH
   return (
     <>
       <div className="linha mo-filtro">
-        <input className="busca" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Procurar tarefa…" aria-label="Procurar tarefa" />
+        <CampoBusca className="busca" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Procurar tarefa…" aria-label="Procurar tarefa" />
         <select value={disc} onChange={e => setDisc(+e.target.value)} aria-label="Disciplina">
           <option value={0}>Todas as disciplinas</option>
           {discs.map(x => <option key={x.id} value={x.id}>{x.numero} {x.nome}</option>)}
@@ -277,13 +280,12 @@ function Histograma({ d, rev, horas, apr, alvo, editaTarefa, editaDados, gravarH
 }
 
 const Tarefa = memo(function Tarefa({ t, a, obra, meses, funcoes, aberta, alvo, edita, horas, soma, ativa, acoes }) {
-  const Seta = aberta ? ChevronDown : ChevronRight
   return (
     <>
       <tr className={`tarefa ${aberta ? 'aberta' : ''} ${alvo ? 'alvo' : ''}`} data-tarefa={t.id}>
         <td className="fixa">
           <button type="button" className="mo-nome" onClick={() => acoes.current.alternar(t.id)} aria-expanded={aberta} title={t.nome}>
-            <Seta size={15} /><span>{t.nome}</span>{t.problemas.length > 0 && <TriangleAlert size={13} className="alerta" aria-label={t.problemas.map(p => PROBLEMAS[p]?.nome ?? p).join(', ')} />}
+            <ChevronRight size={15} className="seta" /><span>{t.nome}</span>{t.problemas.length > 0 && <TriangleAlert size={13} className="alerta" aria-label={t.problemas.map(p => PROBLEMAS[p]?.nome ?? p).join(', ')} />}
           </button>
         </td>
         <td className="num">{t.horas ? num(t.horas, 0) : '–'}</td><td className="num">{num(t.total, 0)}</td>
@@ -475,7 +477,7 @@ function Funcoes({ funcoes, rev, edita, aoMudar }) {
                 <td className="num"><CampoNumero valor={x.salario} rotulo={`Salário de ${x.nome}`} edita={edita} vazio salvar={mudar(x, 'salario')} /></td>
                 <td className="num"><CampoNumero valor={x.encargos} rotulo={`Encargos de ${x.nome}`} edita={edita} salvar={mudar(x, 'encargos')} /></td>
                 <td className="num">{x.custo_mes ? num(x.custo_mes) : <span className="selo grave">sem salário</span>}</td><td className="num">{x.custo_hora ? num(x.custo_hora) : '–'}</td>
-                {edita && <td className="fim"><BotaoIcone icone={Trash2} titulo="Excluir função" perigo tamanho={15} aoClicar={() => rodar(supabase.from('funcoes').delete().eq('id', x.id).select('id'))} /></td>}
+                {edita && <td className="fim"><BotaoSegurar className="icone perigo" title="Excluir função (segure)" aria-label={`Excluir função ${x.nome}`} aoConfirmar={() => rodar(supabase.from('funcoes').delete().eq('id', x.id).select('id'))}><Trash2 size={15} /></BotaoSegurar></td>}
               </tr>
             ))}
           </tbody>

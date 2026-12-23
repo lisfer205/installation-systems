@@ -142,7 +142,7 @@ export function Etapas({ etapas, aoMudar, marcar, editarLista }) {
       <h4>Etapas da demanda <Progresso etapas={lista} /></h4>
       {!lista.length && <p className="sutil pequeno">Nenhuma etapa nesta demanda.</p>}
       {lista.map((r, i) => (
-        <label key={i} className="check"><input type="checkbox" checked={r.feito} disabled={!pode} onChange={e => aoMudar(lista.with(i, { ...r, feito: e.target.checked }))} /> {r.etapa}</label>
+        <label key={i} className="check etapa"><input type="checkbox" checked={r.feito} disabled={!pode} onChange={e => aoMudar(lista.with(i, { ...r, feito: e.target.checked }))} /> {r.etapa}</label>
       ))}
       {editarLista && (texto === null ? (
         <button type="button" className="link" onClick={() => setTexto(lista.map(r => r.etapa).join('\n'))}>{lista.length ? 'Editar etapas' : 'Criar etapas'}</button>

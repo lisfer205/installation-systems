@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
-import { CalendarDays, ListPlus, Plus, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, ListPlus, Plus, X } from 'lucide-react'
 import { BotaoIcone, SelecaoMultipla } from '../../comum/ui'
+import { BotaoAcao, Ima } from '../../comum/efeitos'
 import { useBora } from '../lib/dados'
 import { PRIORIDADES, brCurta, obrigatorioEm, paraQuemCriar, tituloAutomatico } from '../lib/regras'
 import { CampoData, CampoEscolha, CampoTexto } from '../components/Comuns'
+import '../visual-criar.css'
 
 const MAXIMO = 40
 const opcoesDe = c => (c.tipo === 'lista' ? c.opcoes : ['Sim', 'Não'])
@@ -46,14 +48,17 @@ export default function Varias() {
   const alternar = k => (id, marcado) => setGerar(g => ({ ...g, [k]: marcado ? [...g[k], id] : g[k].filter(x => x !== id) }))
 
   async function criar() {
-    if (!comum.inicio && cheias.some(l => !l.inicio)) return setErro('Informe o início previsto em cima (ou em cada linha).')
+    if (!comum.inicio && cheias.some(l => !l.inicio)) {
+      setErro('Informe o início previsto em cima (ou em cada linha).')
+      return false
+    }
     const lista = cheias.map(l => ({
       titulo: tituloDe(l), obra: l.obra ?? '', categoria: comum.categoria, descricao: comum.descricao, prioridade: comum.prioridade, responsavel: l.responsavel ?? '',
       data_inicio_prevista: l.inicio || comum.inicio, prazo: l.prazo || comum.prazo, ...Object.fromEntries(defs.map(c => [c.id, l[c.id] ?? ''])),
     }))
     const { erro: problema, data } = await gravar('criar_varias', { p_lista: lista })
     setErro(problema ?? '')
-    if (problema) return
+    if (problema) return false
     avisar('ok', `${data.length} demanda(s) criada(s): #${data[0]}${data.length > 1 ? ` a #${data.at(-1)}` : ''}.`)
     setLinhas([nova()])
   }
@@ -71,11 +76,11 @@ export default function Varias() {
         <CampoTexto rotulo="Descrição (opcional, vai em todas)" linhas={2} valor={comum.descricao} aoMudar={v => deCima('descricao', v)} />
         {padrao.length > 0 && <p className="sutil pequeno">Cada uma nasce com as etapas padrão de {comum.categoria}: {padrao.join(' → ')}.</p>}
       </section>
-      {!comum.categoria ? <p className="cartao">Escolha a categoria para montar as linhas.</p> : (
+      {!comum.categoria ? <p className="nada">Escolha a categoria para montar as linhas.</p> : (
         <>
           <h3>Demandas</h3>
-          <details className="cartao dobra">
-            <summary>{comb ? 'Gerar linhas: obras × disciplinas' : 'Gerar linhas: uma por obra'}</summary>
+          <details className="cartao dobra dobra-gerar">
+            <summary>{comb ? 'Gerar linhas: obras × disciplinas' : 'Gerar linhas: uma por obra'} <ChevronDown size={18} className="seta" /></summary>
             <div className="grade-campos c2">
               <div className="campo">Obras<SelecaoMultipla opcoes={opcoesObra} selecionados={gerar.obras} aoAlternar={alternar('obras')} vazio="Escolha uma ou mais" /></div>
               {comb && <div className="campo">Disciplinas<SelecaoMultipla opcoes={comb.opcoes.map(x => ({ id: x, nome: x }))} selecionados={gerar.disciplinas} aoAlternar={alternar('disciplinas')} vazio="Escolha uma ou mais" /></div>}
@@ -114,8 +119,10 @@ export default function Varias() {
           </div>
           <Resumo linhas={cheias} nomeDe={nomeDe} carga={carga} limite={limite} />
           {cheias.length > MAXIMO && <p className="erro">Crie no máximo {MAXIMO} demandas por vez. Tire {cheias.length - MAXIMO} linha(s) ou divida em dois lotes.</p>}
-          {erro && <p className="erro quebra">{erro}</p>}
-          <button type="button" className="com-icone" disabled={gravando || !cheias.length || cheias.length > MAXIMO} onClick={criar}><ListPlus size={16} /> {cheias.length ? `Criar ${cheias.length} demanda${cheias.length > 1 ? 's' : ''}` : 'Criar demandas'}</button>
+          <div className="pe-lote">
+            {erro && <p className="erro quebra">{erro}</p>}
+            <Ima><BotaoAcao className="principal" disabled={gravando || !cheias.length || cheias.length > MAXIMO} aoClicar={criar}><ListPlus size={16} /> {cheias.length ? `Criar ${cheias.length} demanda${cheias.length > 1 ? 's' : ''}` : 'Criar demandas'}</BotaoAcao></Ima>
+          </div>
         </>
       )}
     </>

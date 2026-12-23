@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { CircleHelp } from 'lucide-react'
+import { ChevronDown, ChevronRight, CircleHelp, CircleUser, Hourglass, LoaderCircle } from 'lucide-react'
 import { useBora } from '../lib/dados'
 import {
   ATRASADA, BREVE, COR_SITUACAO, COR_STATUS, ICONE_SITUACAO, atualizacaoComIcone, br, contar, etapasFeitas, farois, linhaResumo, situacaoComIcone, textoAtualizacao, textoPrazo,
 } from '../lib/regras'
+import '../visual-demandas.css'
 
 // ---------------------------------------------------------------- campos de formulário
 export function Campo({ rotulo, ajuda, nota, className = '', children }) {
@@ -12,11 +13,11 @@ export function Campo({ rotulo, ajuda, nota, className = '', children }) {
     <label className={`campo-b ${className}`}>
       {rotulo && (
         <span>{rotulo}
-          {ajuda && <button type="button" className="ajuda" title={ajuda} aria-label={`Ajuda: ${rotulo}`} onClick={e => { e.preventDefault(); setAberta(!aberta) }}><CircleHelp size={14} /></button>}
+          {ajuda && <button type="button" className="ajuda" title={ajuda} aria-label={`Ajuda: ${rotulo}`} aria-expanded={aberta} onClick={e => { e.preventDefault(); setAberta(!aberta) }}><CircleHelp size={14} /></button>}
         </span>
       )}
       {children}
-      {aberta && <small>{ajuda}</small>}
+      {aberta && <small className="texto-ajuda">{ajuda}</small>}
       {nota && <small>{nota}</small>}
     </label>
   )
@@ -52,12 +53,15 @@ export const Modos = ({ valor, aoMudar, opcoes, rotulo, abas }) => (
   </div>
 )
 
+// ícone do botão de gravar: gira enquanto grava
+export const IconeGravar = ({ icone: Icone, gravando }) => (gravando ? <LoaderCircle size={16} className="girando" /> : <Icone size={16} />)
+
 // botão que abre a confirmação logo abaixo dele
 export function Confirmar({ rotulo, icone: Icone, className = 'secundario', children }) {
   const [aberto, setAberto] = useState(false)
   return (
     <div className="confirmar">
-      <button type="button" className={`com-icone ${className}`} aria-expanded={aberto} onClick={() => setAberto(!aberto)}><Icone size={16} /> {rotulo}</button>
+      <button type="button" className={`com-icone ${className}`} aria-expanded={aberto} onClick={() => setAberto(!aberto)}><Icone size={16} /> {rotulo} <ChevronDown size={14} className="seta" /></button>
       {aberto && <div className="painel">{children}</div>}
     </div>
   )
@@ -83,7 +87,7 @@ export function Progresso({ etapas }) {
   const pct = Math.round(100 * feitas / etapas.length)
   return (
     <span className="progresso" title={`${feitas} de ${etapas.length} etapas feitas`}>
-      <span className="trilha"><span style={{ width: `${pct}%` }} /></span>{pct}% · {feitas}/{etapas.length} etapas
+      <span className="trilha"><span style={{ transform: `scaleX(${pct / 100})` }} /></span>{pct}% · {feitas}/{etapas.length} etapas
     </span>
   )
 }
@@ -112,21 +116,21 @@ export function CardDemanda({ e, responsavel, aoAbrir, extra, children }) {
   const temExtras = e.etapas?.length || linhaResumo(campos, e) || farois(campos, e, hoje).length
   const corpo = (
     <>
-      <span className="l1"><b>{e.titulo} <span className="sutil pequeno">#{e.id}</span></b><Etiqueta texto={e.status} cor={COR_STATUS[e.status]} /></span>
+      <span className="l1"><b>{e.titulo} <span className="sutil pequeno">#{e.id}</span></b><Etiqueta texto={e.status} cor={COR_STATUS[e.status]} />{aoAbrir && <ChevronRight size={18} className="abrir" aria-hidden="true" />}</span>
       <span className="l2">
-        {responsavel && <>👤 {nomeDe(e.responsavel) || 'sem responsável'} · </>}
+        {responsavel && <><CircleUser size={14} className="na-linha" /> {nomeDe(e.responsavel) || 'sem responsável'} · </>}
         {obraDe(e.obra)} · {e.prazo ? `prazo ${br(e.prazo)}` : 'sem prazo'}
         {detalhe && <> (<b className={corPrazo && `texto-${corPrazo}`}>{detalhe}</b>)</>}
         {' · '}<span className={corAtualizacao && `forte texto-${corAtualizacao}`}>{textoAtualizacao(e)}</span>
       </span>
-      {e.status === 'Bloqueada' && e.aguardando_quem && <span className="l3">⏳ Aguardando: {e.aguardando_quem}</span>}
+      {e.status === 'Bloqueada' && e.aguardando_quem && <span className="l3"><Hourglass size={14} className="na-linha" /> Aguardando: {e.aguardando_quem}</span>}
       {extra ?? (Boolean(temExtras) && <span className="l4"><Progresso etapas={e.etapas} /><Extras e={e} /></span>)}
     </>
   )
   const cor = `cor-${e.status === 'Bloqueada' ? 'roxo' : COR_SITUACAO[e.situacao] ?? 'cinza'}`
   return (
     <article className="demanda">
-      {aoAbrir ? <button type="button" className={`card ${cor}`} onClick={aoAbrir}>{corpo}</button> : <div className={`card ${cor}`}>{corpo}</div>}
+      {aoAbrir ? <button type="button" className={`card elevar ${cor}`} onClick={aoAbrir}>{corpo}</button> : <div className={`card ${cor}`}>{corpo}</div>}
       {children}
     </article>
   )
@@ -137,7 +141,7 @@ export function TopoDemanda({ e, semFarois }) {
   return (
     <div className="topo-demanda">
       <h3>{e.titulo} <span className="sutil">#{e.id}</span></h3>
-      <p><Etiqueta texto={e.status} cor={COR_STATUS[e.status]} /> {obraDe(e.obra)} · 👤 {nomeDe(e.responsavel) || 'sem responsável'} · {e.prazo ? `prazo ${br(e.prazo)}` : 'sem prazo'} · {situacaoComIcone(e)} · {atualizacaoComIcone(e)}</p>
+      <p><Etiqueta texto={e.status} cor={COR_STATUS[e.status]} /> {obraDe(e.obra)} · <CircleUser size={14} className="na-linha" /> {nomeDe(e.responsavel) || 'sem responsável'} · {e.prazo ? `prazo ${br(e.prazo)}` : 'sem prazo'} · {situacaoComIcone(e)} · {atualizacaoComIcone(e)}</p>
       {!semFarois && <p className="l4"><Extras e={e} /></p>}
       {e.descricao && <p className="sutil pequeno quebra">{e.descricao}</p>}
     </div>

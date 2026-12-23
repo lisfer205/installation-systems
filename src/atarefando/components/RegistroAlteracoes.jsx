@@ -4,6 +4,8 @@ import { supabase, msgErro } from '../lib/supabase'
 import { brl } from '../lib/util'
 import { STATUS, dataHora, hora } from '../lib/lancamento'
 import { Janela } from '../../comum/ui'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-lancar.css'
 
 const pct = v => `${Number(v).toLocaleString('pt-BR')}%`
 const curto = n => (n ?? '').split(' ').slice(0, 2).join(' ')
@@ -78,10 +80,10 @@ export function JanelaAlteracoes({ id, aoFechar }) {
   return (
     <Janela titulo={`Registro de alterações · #${id}`} aoFechar={aoFechar} largura={520}>
       {erro && <p className="erro">{erro}</p>}
-      {!grupos && !erro && <p>Carregando…</p>}
+      {!grupos && !erro && <Carregando linhas={3} altura={40} />}
       {grupos && !grupos.length && <p className="sutil">Nada registrado ainda.</p>}
       {grupos && (
-        <ol className="registro">
+        <ol className="registro cascata">
           {grupos.map((g, k) => (
             <li key={k}>
               <small className="sutil">{dataHora(g.em)} · {curto(g.usuario) || 'sistema'}</small>

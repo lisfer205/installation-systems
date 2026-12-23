@@ -6,13 +6,19 @@ import {
   TIPOS, MOTIVOS_IMPRODUTIVO, todas, divisaoPadrao, horasUteis, horasFora, paraInput, doInput,
   hora, dia, duracao, resumoLocais, resumoTarefas, erroLancamento, situacao, resumirMudancas,
 } from '../lib/lancamento'
-import { MessageSquarePlus, Pencil, Send } from 'lucide-react'
+import { Check, CirclePlus, ClipboardList, Clock, CloudRain, Hammer, MessageSquarePlus, Pencil, Play, Plus, RotateCcw, Send, Trophy } from 'lucide-react'
 import GradeLocais from '../components/GradeLocais'
 import { BotaoAlteracoes } from '../components/RegistroAlteracoes'
 import { SugerirAjuste } from '../components/Sugestoes'
 import LancarLote from './LancarLote'
+import { BotaoAcao, Carregando, Ima } from '../../comum/efeitos'
+import '../visual-lancar.css'
 
 const CHAVE_OBRA = 'atarefando-obra'
+const ICONES = { tarefa: Hammer, retrabalho: RotateCcw, adicional: CirclePlus, improdutivo: CloudRain, premio: Trophy }
+
+// Título de cada passo do formulário, com o número em destaque
+const Passo = ({ n, children }) => <h3 className="passo"><span className="passo-n">{n}</span><span>{children}</span></h3>
 
 export default function Lancar() {
   const [obras, setObras] = useState(null)
@@ -33,7 +39,7 @@ export default function Lancar() {
 
   const dados = useDadosObra(obraId)
 
-  if (!obras) return <p>Carregando…</p>
+  if (!obras) return <Carregando />
   if (!obras.length) return <p className="cartao">Você ainda não está ligado a nenhuma obra. Peça ao gestor para liberar.</p>
   const obra = obras.find(o => o.id === obraId)
   const devolvidos = (dados.recentes ?? []).filter(l => l.etapa === 'devolvido' && l.pode_editar && l.lancado_por === usuario.id)
@@ -43,7 +49,7 @@ export default function Lancar() {
       {obras.length > 1 && (
         <div className="chips escolha-obra">
           {obras.map(o => (
-            <button key={o.id} className={`chip ${o.id === obraId ? 'ligado' : ''}`} onClick={() => setObraId(o.id)}>
+            <button key={o.id} className={`chip ${o.id === obraId ? 'ligado' : ''}`} aria-pressed={o.id === obraId} onClick={() => setObraId(o.id)}>
               {o.nome}
             </button>
           ))}
@@ -59,8 +65,8 @@ export default function Lancar() {
       </div>
       {sugerindo && <SugerirAjuste obra={obra} aoFechar={() => setSugerindo(false)} />}
       {devolvidos.length > 0 && aba !== 'recentes' && (
-        <p className="aviso">
-          {devolvidos.length === 1 ? '1 lançamento seu foi devolvido' : `${devolvidos.length} lançamentos seus foram devolvidos`} para correção.{' '}
+        <p className="aviso devolvidos">
+          <span>{devolvidos.length === 1 ? '1 lançamento seu foi devolvido' : `${devolvidos.length} lançamentos seus foram devolvidos`} para correção.</span>
           <button type="button" className="mini" onClick={() => setAba('recentes')}>Ver e corrigir</button>
         </p>
       )}
@@ -74,14 +80,14 @@ export default function Lancar() {
         )}
         <a href="#" className={aba === 'recentes' ? 'active' : ''} onClick={e => { e.preventDefault(); setAba('recentes') }}>Recentes</a>
       </nav>
-      {!dados.pronto ? <p>Carregando…</p> : dados.erro ? <p className="erro">{dados.erro}</p> : (
-        <>
+      {!dados.pronto ? <Carregando linhas={3} altura={92} /> : dados.erro ? <p className="erro">{dados.erro}</p> : (
+        <div key={aba} className="troca-aba">
           {aba === 'andamento' && <EmAndamento dados={dados} aoNovo={() => setAba('novo')} />}
           {aba === 'novo' && <NovoLancamento key={obraId} obraId={obraId} dados={dados}
             aoSalvar={emExecucao => { dados.recarregar(); setAba(emExecucao ? 'andamento' : 'recentes') }} />}
           {aba === 'lote' && <LancarLote key={obraId} obra={obra} dados={dados} aoSalvar={() => dados.recarregar()} />}
           {aba === 'recentes' && <Recentes dados={dados} />}
-        </>
+        </div>
       )}
     </div>
   )
@@ -146,12 +152,13 @@ function EmAndamento({ dados, aoNovo }) {
   if (!dados.abertos.length) {
     return (
       <div className="cartao vazio">
+        <ClipboardList size={36} strokeWidth={1.5} aria-hidden="true" />
         <p>Nenhuma tarefa em execução nesta obra.</p>
-        <button onClick={aoNovo}>+ Iniciar tarefa</button>
+        <button className="com-icone" onClick={aoNovo}><Plus size={18} /> Iniciar tarefa</button>
       </div>
     )
   }
-  return dados.abertos.map(l => (
+  return <div className="lista-lanc">{dados.abertos.map(l => (
     <div key={l.id} className={`cartao lanc tipo-${l.tipo}`}>
       <CabecalhoLanc l={l} />
       <p className="tempo">Desde {dia(l.inicio)} às {hora(l.inicio)} · <b>{duracao(l.inicio)}</b></p>
@@ -159,12 +166,12 @@ function EmAndamento({ dados, aoNovo }) {
         ? <Concluir l={l} dados={dados} fechar={() => setConcluindo(null)} />
         : mexe(l) && (
           <div className="acoes">
-            <button onClick={() => setConcluindo(l.id)}>Concluir</button>
+            <button className="principal" onClick={() => setConcluindo(l.id)}><Check size={18} /> Concluir</button>
             <BotaoCancelar l={l} dados={dados} />
           </div>
         )}
     </div>
-  ))
+  ))}</div>
 }
 
 function CabecalhoLanc({ l, mostrarValor }) {
@@ -197,7 +204,7 @@ function Concluir({ l, dados, fechar }) {
   const [termino, setTermino] = useState(paraInput())
   const [pcts, setPcts] = useState(() => Object.fromEntries(l.itens.map(i => [i.id, i.percentual])))
   const [erro, setErro] = useState('')
-  const [salvando, setSalvando] = useState(false)
+  const falhar = m => { setErro(m); return false }     // false = o botão não mostra o visto
   const tarefa = l.tipo === 'tarefa'
   // com locais de torres diferentes, mostra o caminho todo (senão "5º Pavimento" aparece duas vezes)
   const variasTorres = new Set(l.itens.map(i => i.local.split(' · ')[0])).size > 1
@@ -205,15 +212,13 @@ function Concluir({ l, dados, fechar }) {
 
   async function confirmar() {
     setErro('')
-    if (new Date(termino) <= new Date(l.inicio)) return setErro('O término precisa ser depois do início.')
-    if (tarefa && l.itens.every(i => !Number(pcts[i.id]))) return setErro('Todos os locais estão com 0%. Para desistir da tarefa, use Cancelar.')
-    setSalvando(true)
+    if (new Date(termino) <= new Date(l.inicio)) return falhar('O término precisa ser depois do início.')
+    if (tarefa && l.itens.every(i => !Number(pcts[i.id]))) return falhar('Todos os locais estão com 0%. Para desistir da tarefa, use Cancelar.')
     const { error } = await supabase.rpc('concluir_lancamento', {
       p_id: l.id, p_termino: doInput(termino),
       p_itens: tarefa ? l.itens.map(i => ({ id: i.id, percentual: Number(pcts[i.id]) || 0 })) : [],
     })
-    setSalvando(false)
-    if (error) return setErro(erroLancamento(error, dados.colaboradores) || msgErro(error))
+    if (error) return falhar(erroLancamento(error, dados.colaboradores) || msgErro(error))
     fechar(); dados.recarregar()
   }
 
@@ -243,7 +248,7 @@ function Concluir({ l, dados, fechar }) {
       )}
       {erro && <p className="erro">{erro}</p>}
       <div className="acoes">
-        <button onClick={confirmar} disabled={salvando}>{salvando ? 'Salvando…' : 'Confirmar conclusão'}</button>
+        <BotaoAcao className="principal" aoClicar={confirmar}><Check size={18} /> Confirmar conclusão</BotaoAcao>
         <button className="secundario" onClick={fechar}>Voltar</button>
       </div>
     </div>
@@ -273,7 +278,7 @@ function Recentes({ dados }) {
   async function reenviar(l) {
     setOk('')
     const { error } = await supabase.rpc('reenviar_lancamento', { p_id: l.id })
-    if (error) return alert(msgErro(error))
+    if (error) { alert(msgErro(error)); return false }
     setOk(`Lançamento #${l.id} reenviado para aprovação.`)
     dados.recarregar()
   }
@@ -283,7 +288,7 @@ function Recentes({ dados }) {
       <label className="check"><input type="checkbox" checked={verCancelados} onChange={e => setVerCancelados(e.target.checked)} /> Mostrar cancelados</label>
       {ok && <p className="ok">{ok}</p>}
       {!lista.length && <p className="sutil">Nada lançado ainda.</p>}
-      {lista.map(l => {
+      <div className="lista-lanc">{lista.map(l => {
         if (editando?.id === l.id) {
           return (
             <div key={l.id} className="cartao editar-aprovacao">
@@ -314,7 +319,7 @@ function Recentes({ dados }) {
               {l.status === 'concluido' && l.pode_editar && (
                 <button className="secundario" onClick={() => { setOk(''); setEditando({ id: l.id, modo: 'editar' }) }}><Pencil size={15} /> {l.etapa === 'devolvido' ? 'Corrigir' : 'Editar'}</button>
               )}
-              {l.etapa === 'devolvido' && l.pode_editar && <button className="secundario" onClick={() => reenviar(l)}><Send size={15} /> Reenviar sem mudar</button>}
+              {l.etapa === 'devolvido' && l.pode_editar && <BotaoAcao className="secundario" aoClicar={() => reenviar(l)}><Send size={15} /> Reenviar sem mudar</BotaoAcao>}
               {l.status === 'concluido' && !l.pode_editar && (
                 <button className="secundario" onClick={() => { setOk(''); setEditando({ id: l.id, modo: 'sugerir' }) }} title="O lançamento já foi aprovado por quem está acima: mande a correção como sugestão">
                   <MessageSquarePlus size={15} /> Sugerir correção
@@ -325,7 +330,7 @@ function Recentes({ dados }) {
             </div>
           </div>
         )
-      })}
+      })}</div>
     </>
   )
 }
@@ -334,7 +339,7 @@ function Recentes({ dados }) {
 // sugerir = em vez de gravar, manda a mudança como sugestão de correção.
 export function EditarLancamento({ l, fechar, aoSalvar, sugerir }) {
   const dados = useDadosObra(l.obra_id)
-  if (!dados.pronto) return <p>Carregando…</p>
+  if (!dados.pronto) return <Carregando />
   if (dados.erro) return <p className="erro">{dados.erro}</p>
   const faltam = l.colaboradores.filter(c => !dados.colaboradores.some(x => x.id === c.id))
   return (
@@ -509,11 +514,12 @@ export function NovoLancamento({ obraId, dados, aoSalvar, editar, aoCancelar, su
   return (
     <form onSubmit={salvar} className="novo">
       <section className="cartao">
-        <h3>1. O que é</h3>
-        <div className="chips grandes">
-          {(ed ? [ed.tipo] : tiposPermitidos).map(t => (
-            <button type="button" key={t} className={`chip ${tipo === t ? 'ligado' : ''}`} onClick={() => mudarTipo(t)}>{TIPOS[t]}</button>
-          ))}
+        <Passo n={1}>O que é</Passo>
+        <div className="chips grandes escolha">
+          {(ed ? [ed.tipo] : tiposPermitidos).map(t => {
+            const Icone = ICONES[t]
+            return <button type="button" key={t} className={`chip ${tipo === t ? 'ligado' : ''}`} aria-pressed={tipo === t} onClick={() => mudarTipo(t)}><Icone size={18} /> {TIPOS[t]}</button>
+          })}
         </div>
         <p className="pequeno sutil">
           {tipo === 'tarefa' && 'Serviço da tabela, pago pelo preço do item.'}
@@ -525,7 +531,7 @@ export function NovoLancamento({ obraId, dados, aoSalvar, editar, aoCancelar, su
       </section>
 
       <section className="cartao">
-        <h3>2. Quem fez</h3>
+        <Passo n={2}>Quem fez</Passo>
         <EscolherColaboradores dados={dados} escolhidos={colabs} alternar={alternarColab} usuarioId={usuario.id} />
         {comDivisao && escolhidos.length > 1 && (
           <div className="divisao">
@@ -550,14 +556,14 @@ export function NovoLancamento({ obraId, dados, aoSalvar, editar, aoCancelar, su
 
       {temItem && (
         <section className="cartao">
-          <h3>3. Serviço</h3>
+          <Passo n={3}>Serviço</Passo>
           <EscolherTarefa servicos={servicos} locais={dados.locais} chave={chaveServico} escolher={escolherServico} />
         </section>
       )}
 
       {temItem && servico && (
         <section className="cartao">
-          <h3>4. Onde <span className="sutil pequeno">({NIVEIS[servico.nivel]}{servico.nivel === 'apto' ? ': toque no pavimento para pegar a linha inteira' : ''})</span></h3>
+          <Passo n={4}>Onde <span className="sutil pequeno">({NIVEIS[servico.nivel]}{servico.nivel === 'apto' ? ': toque no pavimento para pegar a linha inteira' : ''})</span></Passo>
           <GradeLocais locais={dados.locais} nivel={servico.nivel} torres={servico.torres} execucao={execucao}
             selecionados={locais} alternar={alternarLocais} travar={tipo === 'tarefa'} />
           {tipo === 'tarefa' && (
@@ -588,12 +594,12 @@ export function NovoLancamento({ obraId, dados, aoSalvar, editar, aoCancelar, su
               )}
             </>
           )}
-          <p className="pequeno">{locais.size} local(is) escolhido(s){locais.size > 0 && <button type="button" className="mini secundario" onClick={() => setLocais(new Set())}>Limpar</button>}</p>
+          <p className="pequeno contagem"><b>{locais.size} local(is) escolhido(s)</b>{locais.size > 0 && <button type="button" className="mini secundario" onClick={() => setLocais(new Set())}>Limpar</button>}</p>
         </section>
       )}
 
       <section className="cartao">
-        <h3>{temItem ? '5' : '3'}. Detalhes e horário</h3>
+        <Passo n={temItem ? 5 : 3}>Detalhes e horário</Passo>
         {tipo === 'adicional' && <label>O que foi feito<textarea value={descricao} onChange={e => setDescricao(e.target.value)} rows="2" required /></label>}
         {tipo === 'premio' && (
           <>
@@ -615,9 +621,9 @@ export function NovoLancamento({ obraId, dados, aoSalvar, editar, aoCancelar, su
         )}
 
         {!ed && (
-          <div className="chips grandes">
-            <button type="button" className={`chip ${quando === 'agora' ? 'ligado' : ''}`} onClick={() => setQuando('agora')}>Começar agora</button>
-            {retroativo && <button type="button" className={`chip ${quando === 'informar' ? 'ligado' : ''}`} onClick={() => setQuando('informar')}>Informar horário</button>}
+          <div className="chips grandes escolha">
+            <button type="button" className={`chip ${quando === 'agora' ? 'ligado' : ''}`} aria-pressed={quando === 'agora'} onClick={() => setQuando('agora')}><Play size={18} /> Começar agora</button>
+            {retroativo && <button type="button" className={`chip ${quando === 'informar' ? 'ligado' : ''}`} aria-pressed={quando === 'informar'} onClick={() => setQuando('informar')}><Clock size={18} /> Informar horário</button>}
           </div>
         )}
         {quando === 'agora'
@@ -640,11 +646,11 @@ export function NovoLancamento({ obraId, dados, aoSalvar, editar, aoCancelar, su
 
       <div className="rodape-lancar">
         {previa != null && pode('ver_valores') && <span className="previa">{tipo === 'tarefa' && fim == null ? 'Reservado: ' : 'Valor: '}<b>{brl(previa)}</b></span>}
-        {erro && <p className="erro">{erro}</p>}
+        {erro && <p className="erro" role="alert">{erro}</p>}
         {ed && <button type="button" className="secundario" onClick={aoCancelar}>Cancelar</button>}
-        <button disabled={salvando} className="grande">
+        <Ima><button disabled={salvando} className="grande">
           {salvando ? 'Salvando…' : sugerir ? 'Enviar sugestão' : ed ? (ed.etapa === 'devolvido' ? 'Salvar e reenviar' : 'Salvar alterações') : fim ? 'Lançar (concluído)' : 'Iniciar'}
-        </button>
+        </button></Ima>
       </div>
     </form>
   )
@@ -683,7 +689,8 @@ export function EscolherColaboradores({ dados, escolhidos, alternar, usuarioId }
       {!termo && recentes.length > 0 && <p className="pequeno sutil">Trabalharam com você recentemente:</p>}
       <div className="lista-colabs">
         {lista.map(c => (
-          <button type="button" key={c.id} className={`colab ${escolhidos.includes(c.id) ? 'sel' : ''}`} onClick={() => alternar(c.id)}>
+          <button type="button" key={c.id} className={`colab ${escolhidos.includes(c.id) ? 'sel' : ''}`} aria-pressed={escolhidos.includes(c.id)} onClick={() => alternar(c.id)}>
+            {escolhidos.includes(c.id) && <Check className="marca-sel" size={20} strokeWidth={2.5} />}
             <span>{c.nome}</span>
             <small>{c.funcao?.nome ?? 'sem função'}{ocupados.has(c.id) ? ' · em tarefa aberta' : ''}</small>
           </button>

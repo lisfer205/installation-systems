@@ -4,18 +4,27 @@ import { MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { brl, EH_CONTA, mesAno, num, paraNumero, paraTexto, PROBLEMAS, qtd } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
+import { ConfirmarExclusao } from './Visual'
 
-// Devolve a mensagem de erro, ou nada se deu certo
-export async function excluirTarefa(t) {
-  if (!confirm(`Excluir a tarefa "${t.nome}"${t.horas > 0 ? ` com ${num(t.horas, 1)} horas lançadas` : ''}?\n\nNão dá para desfazer.`)) return
-  const { data, error } = await supabase.from('tarefas').delete().eq('id', t.id).select('id')
-  return error ? msgErro(error) : data.length ? undefined : 'Você não pode excluir esta tarefa.'
+export function ExcluirTarefa({ tarefa: t, aoFechar, aoExcluir }) {
+  async function excluir() {
+    const { data, error } = await supabase.from('tarefas').delete().eq('id', t.id).select('id')
+    if (error) return msgErro(error)
+    if (!data.length) return 'Você não pode excluir esta tarefa.'
+    await aoExcluir()
+  }
+  return (
+    <ConfirmarExclusao titulo="Excluir tarefa" excluir={excluir} aoFechar={aoFechar}>
+      Excluir a tarefa <b>{t.nome}</b>{t.horas > 0 && ` com ${num(t.horas, 1)} horas lançadas`}?
+    </ConfirmarExclusao>
+  )
 }
 
 // Mão de obra dentro de uma apropriação do levantamento
 export function TarefasDaApropriacao({ apr, rev, parametros, edita, alvo, aoMudar, aoCarregar }) {
   const [lista, setLista] = useState(null)
   const [janela, setJanela] = useState(null)      // 'nova' | tarefa
+  const [saindo, setSaindo] = useState(null)      // tarefa que espera a confirmação para sair
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
@@ -58,7 +67,7 @@ export function TarefasDaApropriacao({ apr, rev, parametros, edita, alvo, aoMuda
                   <td className="fim">
                     {t.obs && <BotaoIcone icone={MessageSquareText} titulo={t.obs} className="com-obs" aoClicar={() => setJanela(t)} tamanho={16} />}
                     {edita && <BotaoIcone icone={Pencil} titulo="Editar tarefa" aoClicar={() => setJanela(t)} tamanho={15} />}
-                    {edita && <BotaoIcone icone={Trash2} titulo="Excluir tarefa" perigo tamanho={15} aoClicar={async () => { const falha = await excluirTarefa(t); falha ? setErro(falha) : mudou() }} />}
+                    {edita && <BotaoIcone icone={Trash2} titulo="Excluir tarefa" perigo tamanho={15} aoClicar={() => setSaindo(t)} />}
                   </td>
                 </tr>
               ))}
@@ -67,6 +76,7 @@ export function TarefasDaApropriacao({ apr, rev, parametros, edita, alvo, aoMuda
         </div>
       )}
       {edita && <button type="button" className="secundario mini com-icone mo-incluir" onClick={() => setJanela('nova')}><Plus size={15} /> Tarefa</button>}
+      {saindo && <ExcluirTarefa tarefa={saindo} aoFechar={() => setSaindo(null)} aoExcluir={mudou} />}
       {janela && <JanelaTarefa tarefa={janela === 'nova' ? null : janela} apr={apr} rev={rev} parametros={parametros} edita={edita}
         ordem={Math.max(0, ...lista.map(t => t.ordem)) + 1} aoFechar={() => setJanela(null)} aoSalvar={mudou} />}
     </div>

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ChevronRight, Plus } from 'lucide-react'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import LinkObras from '../../comum/LinkObras'
+import { Carregando } from '../../comum/efeitos'
+import '../visual-gestao.css'
 
 // As obras que usam o Atarefando. O cadastro (nome, cidade) é o da lista comum, no site principal.
 export default function Obras() {
@@ -32,18 +35,19 @@ export default function Obras() {
     carregar()
   }
 
-  if (!obras) return <p>Carregando…</p>
+  if (!obras) return <Carregando />
   const faltam = lista.filter(o => !obras.some(x => x.id === o.id))
   return (
-    <>
+    <div className="gestao">
       <h2>Obras</h2>
       {erro && <p className="erro">{erro}</p>}
       {obras.length === 0 && <p className="sutil">{inclui ? 'Nenhuma obra no Atarefando.' : 'Você ainda não está vinculado a nenhuma obra. Fale com o gestor.'}</p>}
-      <div className="grade-cartoes">
+      <div className="grade-cartoes cascata">
         {obras.map(o => (
-          <Link key={o.id} to={`/atarefando/obras/${o.id}`} className={`cartao obra ${o.ativa ? '' : 'inativa'}`}>
+          <Link key={o.id} to={`/atarefando/obras/${o.id}`} className={`cartao obra com-seta elevar ${o.ativa ? '' : 'inativa'}`}>
             <strong>{o.nome}</strong>
             <span className="sutil">{o.cidade || ''}{o.ativa ? '' : ' · encerrada'}</span>
+            <ChevronRight size={18} aria-hidden="true" />
           </Link>
         ))}
       </div>
@@ -55,10 +59,10 @@ export default function Obras() {
             <option value="">{faltam.length ? 'Escolha a obra…' : 'Todas as obras já estão aqui'}</option>
             {faltam.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
           </select>
-          <button disabled={!nova}>Incluir</button>
+          <button className="com-icone" disabled={!nova}><Plus size={16} /> Incluir</button>
           <span className="sutil pequeno">Não está na lista? Um gestor cadastra em <LinkObras />.</span>
         </form>
       )}
-    </>
+    </div>
   )
 }

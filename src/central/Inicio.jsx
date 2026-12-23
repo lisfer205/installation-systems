@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, ExternalLink, ShieldCheck, Users } from 'lucide-react'
+import { ArrowRight, Building2, ChevronRight, ExternalLink, ShieldCheck, Users } from 'lucide-react'
 import { supabase, msgErro } from '../comum/supabase'
 import { useAuth } from '../comum/auth'
 import IconeSistema from '../comum/IconeSistema'
+import './visual-inicio.css'
 
 const ADMINISTRACAO = [
   { caminho: '/pessoas', nome: 'Pessoas', descricao: 'Quem entra e em quais sistemas', icone: Users },
@@ -20,11 +21,13 @@ export default function Inicio() {
   }, [])
   const meus = sistemas?.filter(s => acessos.some(a => a.sistema_id === s.id)) ?? []
   return (
-    <>
+    <div className="inicio">
       <h2>Olá, {pessoa.nome.split(' ')[0]}</h2>
       {erro && <p className="erro">{erro}</p>}
-      {!sistemas ? !erro && <p>Carregando…</p> : (
-        <div className="grade-sistemas">
+      {!sistemas ? !erro && (
+        <div className="grade-sistemas" role="status" aria-label="Carregando…">{[1, 2, 3].map(n => <div key={n} className="esqueleto" />)}</div>
+      ) : (
+        <div className="grade-sistemas cascata">
           {meus.map(s => <Sistema key={s.id} s={s} perfil={acessos.find(a => a.sistema_id === s.id).perfis?.nome} />)}
           {!meus.length && (
             <div className="cartao vazio">
@@ -39,29 +42,31 @@ export default function Inicio() {
           <h3>Administração</h3>
           <div className="grade-sistemas">
             {ADMINISTRACAO.map(({ caminho, nome, descricao, icone: I }) => (
-              <Link key={caminho} className="cartao sistema adm" to={caminho}><I size={24} strokeWidth={1.8} /><span className="sis-texto"><b>{nome}</b><span className="sutil">{descricao}</span></span></Link>
+              <Link key={caminho} className="cartao sistema adm elevar" to={caminho}><span className="adm-icone"><I size={22} strokeWidth={1.8} /></span><span className="sis-texto"><b>{nome}</b><span className="sutil">{descricao}</span></span><ChevronRight className="adm-seta" size={20} aria-hidden="true" /></Link>
             ))}
           </div>
           <Espaco />
         </>
       )}
-    </>
+    </div>
   )
 }
 
 function Sistema({ s, perfil }) {
+  const Seta = s.integrado ? ArrowRight : ExternalLink
   const corpo = (
     <>
       <span className="sis-icone"><IconeSistema id={s.id} tamanho={60} /></span>
       <span className="sis-texto">
         <b>{s.nome}</b>
         <span className="sutil">{s.descricao}</span>
-        <small className="sutil">{perfil}{!s.integrado && s.endereco && <> · abre o site atual <ExternalLink size={12} /></>}</small>
+        <small className="sutil">{perfil && <span className="sis-perfil">{perfil}</span>}{!s.integrado && s.endereco && 'abre o site atual'}</small>
       </span>
+      {(s.integrado || s.endereco) && <span className="sis-abrir" aria-hidden="true"><Seta size={s.integrado ? 20 : 17} /></span>}
     </>
   )
-  if (s.integrado) return <Link className="cartao sistema" to={`/${s.id}`}>{corpo}</Link>
-  if (s.endereco) return <a className="cartao sistema" href={s.endereco} target="_blank" rel="noreferrer">{corpo}</a>
+  if (s.integrado) return <Link className="cartao sistema elevar" to={`/${s.id}`}>{corpo}</Link>
+  if (s.endereco) return <a className="cartao sistema elevar" href={s.endereco} target="_blank" rel="noreferrer">{corpo}</a>
   return <div className="cartao sistema parado" title="Ainda não está disponível">{corpo}</div>
 }
 

@@ -1,0 +1,114 @@
+/* Movimento: a base comum de animações de todos os sistemas. Ajuste aqui, não em cada tela.
+   Regras: rápido (até 280 ms), só transform e opacity, e nada se mexe para quem pede menos movimento no aparelho. */
+:root {
+  --rapido: 130ms;
+  --medio: 220ms;
+  --suave: cubic-bezier(.2, .8, .2, 1);
+  --elastico: cubic-bezier(.34, 1.7, .5, 1);
+  --sombra-1: 0 1px 2px rgba(20, 32, 60, .06), 0 2px 8px rgba(20, 32, 60, .05);
+  --sombra-2: 0 4px 10px rgba(20, 32, 60, .09), 0 12px 28px rgba(20, 32, 60, .10);
+}
+:root[data-tema='escuro'] { --sombra-1: 0 1px 3px rgba(0, 0, 0, .35); --sombra-2: 0 6px 24px rgba(0, 0, 0, .5); }
+
+@keyframes surgir { from { opacity: 0; } }
+@keyframes subir { from { opacity: 0; transform: translateY(10px); } }
+@keyframes abrir-janela { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+@keyframes gaveta { from { transform: translateX(-100%); } }
+@keyframes brilho { to { background-position: -200% 0; } }
+
+/* Botões e campos */
+button, .cartao.sistema, .menu a, .abas a, input, select, textarea {
+  transition: background-color var(--rapido), border-color var(--rapido), color var(--rapido), box-shadow var(--rapido), filter var(--rapido), transform 320ms var(--elastico), translate var(--medio) var(--suave);
+}
+/* botão elástico: afunda rápido e volta com um pequeno pulo */
+button:not(:disabled):active { transform: scale(.95); transition-duration: 70ms; }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 18%, transparent); }
+
+/* Janelas, listas e gaveta do celular */
+.fundo-janela { animation: surgir var(--rapido) ease-out; backdrop-filter: blur(2px); }
+.janela { animation: abrir-janela var(--medio) var(--suave); }
+.selecao-lista { animation: surgir var(--rapido) ease-out; }
+.fundo-menu { animation: surgir var(--rapido) ease-out; }
+@media (max-width: 800px) { .menu.aberto { animation: gaveta var(--medio) var(--suave); } }
+@media (min-width: 801px) { .menu { transition: width var(--medio) var(--suave); } }
+details[open] > :not(summary) { animation: surgir var(--medio) ease-out; }
+
+/* Para usar nas telas:
+   .cascata = os filhos entram um depois do outro (só os 8 primeiros esperam)
+   .elevar = cartão clicável que levanta ao passar o mouse
+   .esqueleto = bloco cinza que brilha enquanto carrega (dê altura a ele) */
+.cascata > * { animation: subir var(--medio) var(--suave) backwards; }
+.cascata > :nth-child(2) { animation-delay: 25ms; }
+.cascata > :nth-child(3) { animation-delay: 50ms; }
+.cascata > :nth-child(4) { animation-delay: 75ms; }
+.cascata > :nth-child(5) { animation-delay: 100ms; }
+.cascata > :nth-child(6) { animation-delay: 125ms; }
+.cascata > :nth-child(7) { animation-delay: 150ms; }
+.cascata > :nth-child(n + 8) { animation-delay: 175ms; }
+.elevar { box-shadow: var(--sombra-1); transition: transform var(--medio) var(--suave), box-shadow var(--medio), border-color var(--rapido); }
+@media (hover: hover) { .elevar:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); } }
+.esqueleto { border-radius: var(--raio); background: linear-gradient(90deg, var(--borda) 25%, var(--cartao) 50%, var(--borda) 75%) 0 0 / 200% 100%; animation: brilho 1.3s linear infinite; }
+
+/* ---------- Peças de src/comum/efeitos.jsx ---------- */
+/* Aba deslizante: o fundo (ou o traço) escorrega até a escolhida. Navegador antigo mostra a escolhida sem deslizar. */
+@supports (anchor-scope: --aba) {
+  .segmentos, .abas { position: relative; isolation: isolate; anchor-scope: --aba; }
+  .segmentos > .ligado, .abas > a.active { anchor-name: --aba; }
+  .segmentos:has(> .ligado)::before, .abas:has(> a.active)::before {
+    content: ''; position: absolute; z-index: -1; pointer-events: none; position-anchor: --aba;
+    left: anchor(left); right: anchor(right); top: anchor(top); bottom: anchor(bottom); background: var(--botao);
+    transition: left 260ms var(--suave), right 260ms var(--suave), top 260ms var(--suave), bottom 260ms var(--suave);
+  }
+  .segmentos:not(.abas-tela) > button.ligado.ligado.ligado { background: transparent !important; }
+  .segmentos.abas-tela:has(> .ligado)::before, .abas:has(> a.active)::before { top: calc(anchor(bottom) - 3px); background: var(--vermelho); }
+  .segmentos.abas-tela > button.ligado.ligado.ligado, .abas > a.active.active { border-bottom-color: transparent; }
+}
+
+/* X das janelas: alvo de toque confortável no celular */
+@media (pointer: coarse) { .janela-topo > button.icone { min-width: 42px; min-height: 42px; justify-content: center; } }
+
+/* Segurar para confirmar */
+.segurar { position: relative; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.segurar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: .22; clip-path: inset(0 100% 0 0); transition: clip-path 160ms ease-out; }
+.segurar.segurando::before { clip-path: inset(0); transition: clip-path var(--tempo) linear; }
+.segurar-dica { position: absolute; left: 50%; bottom: calc(100% + 5px); translate: -50%; font-size: .78rem; font-weight: 500; white-space: nowrap; color: var(--texto); background: var(--cartao); border-radius: 6px; box-shadow: var(--sombra-2); pointer-events: none; z-index: 3; }
+.segurar-dica:not(:empty) { padding: .15rem .5rem; animation: surgir var(--rapido); }
+
+/* Botão que vira progresso */
+.acao { position: relative; }
+.acao-texto { transition: opacity var(--rapido); }
+.acao.indo .acao-texto, .acao.feito .acao-texto { opacity: 0; }
+.acao-fase { position: absolute; inset: 0; display: grid; place-items: center; animation: surgir var(--rapido); }
+.acao.feito { background: var(--verde) !important; border-color: var(--verde) !important; color: var(--cartao) !important; }
+.acao.feito .acao-fase { animation: pular 320ms var(--elastico); }
+@keyframes pular { from { opacity: 0; transform: scale(.4); } }
+
+.ima { display: inline-block; }
+.ima > * { transition: translate var(--medio) var(--suave), transform 320ms var(--elastico), background-color var(--rapido), box-shadow var(--rapido); }
+
+/* Menu que nasce do botão */
+.menu-botao { position: fixed; z-index: 60; min-width: 200px; max-width: calc(100vw - 16px); padding: .35rem; border-radius: 12px; background: var(--cartao); border: 1px solid var(--borda); box-shadow: var(--sombra-2); animation: nascer var(--medio) var(--suave); }
+@keyframes nascer { from { opacity: 0; transform: scale(.6); } }
+.menu-botao button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 40px; padding: 0 .7rem; background: none; color: var(--texto); font-weight: 400; text-align: left; }
+.menu-botao button:hover, .menu-botao button:focus-visible { background: var(--azul-claro); filter: none; }
+.menu-botao button.ruim { color: var(--vermelho); }
+
+/* Busca que abre */
+.busca-abre { display: inline-flex; align-items: center; height: 42px; border: 1px solid var(--borda); border-radius: 99px; background: var(--cartao); padding: 0 .25rem; transition: border-color var(--rapido); }
+.busca-abre input { width: 0; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; opacity: 0; box-shadow: none; outline: none; transition: width 260ms var(--suave), opacity var(--medio); }
+.busca-abre.aberta input { width: min(260px, 52vw); padding: 0 .4rem; opacity: 1; }
+.busca-abre:focus-within { border-color: var(--azul); }
+
+.carregando { display: grid; gap: .7rem; animation: surgir 250ms 120ms backwards; }
+.revelar { animation: surgir var(--medio) ease-out; }
+
+/* Balão com peso */
+.balao { position: fixed; z-index: 90; translate: -50% -100%; max-width: 250px; pointer-events: none; }
+.balao.embaixo { translate: -50% 0; }
+.balao span { display: block; padding: .3rem .65rem; border-radius: 8px; background: #17202f; color: #fff; font-size: .82rem; line-height: 1.3; box-shadow: var(--sombra-2); transform-origin: 50% 100%; animation: cair 420ms var(--suave); }
+.balao.embaixo span { transform-origin: 50% 0; }
+@keyframes cair { 0% { opacity: 0; transform: translateY(-9px) rotate(-4deg); } 45% { opacity: 1; transform: translateY(2px) rotate(2deg); } 75% { transform: translateY(-1px) rotate(-.7deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -31,7 +31,7 @@ const ORC = await perfil('orcai', 'Orçamentista'), LID = await perfil('bora', '
 await t('conta sem cadastro não vê pessoas', X, `select count(*)::int from central.pessoas`, { igual: 0 })
 await t('  … nem sistemas, nem obras', X, `select (select count(*) from central.sistemas)::int + (select count(*) from central.obras)::int`, { igual: 0 })
 await t('visitante sem login não alcança a Central', null, `select has_schema_privilege('anon', 'central', 'usage') or has_table_privilege('anon', 'central.pessoas', 'select')`, { igual: false })
-await t('pessoa vê os 3 sistemas', P, `select count(*)::int from central.sistemas`, { igual: 3 })
+await t('pessoa vê os 4 sistemas', P, `select count(*)::int from central.sistemas`, { igual: 4 })
 
 // --- cadastro
 await t('gestor cadastra com acesso a dois sistemas', G, `select central.criar_pessoa('${N}', ' Nina ', 'nina', false, '{"orcai": ${ORC}, "bora": ${EQU}}')`)
@@ -54,7 +54,7 @@ await t('  … e não desliga a obrigação por conta própria', N, `update cent
 await t('senha fraca é recusada', N, `select central.trocar_minha_senha('abcdef')`, { erro: 'uma letra e um número' })
 await t('repetir a provisória é recusado', N, `select central.trocar_minha_senha('provisoria1')`, { erro: 'diferente' })
 await t('cria a própria senha', N, `select central.trocar_minha_senha('minha2senha')`)
-await t('  … e passa a ver os sistemas', N, `select count(*)::int from central.sistemas`, { igual: 3 })
+await t('  … e passa a ver os sistemas', N, `select count(*)::int from central.sistemas`, { igual: 4 })
 await t('  … e a senha gravada é a nova', null, `select encrypted_password = extensions.crypt('minha2senha', encrypted_password) from auth.users where id = '${N}'`, { igual: true })
 await t('vê os próprios acessos', N, `select count(*)::int from central.acessos`, { igual: 2 })
 await t('  … e ninguém comum vê os dos outros', P, `select count(*)::int from central.acessos`, { igual: 0 })

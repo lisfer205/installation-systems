@@ -1,0 +1,113 @@
+/* Aparência de Pessoas, Permissões, Obras e Feedbacks (.tela-adm) e das janelas
+   Configurações e Enviar feedback (.janela-adm), que abrem também dentro dos sistemas. */
+
+/* ---------- Geral ---------- */
+.tela-adm .titulo-linha > .ima { margin-left: auto; }
+.tela-adm .titulo-linha .com-icone { box-shadow: var(--sombra-1); }
+.tela-adm > .tabela-rolavel, .tela-adm .cartao { box-shadow: var(--sombra-1); }
+:is(.tela-adm, .janela-adm) :is(.erro, .ok, .painel, .obras-acesso) { animation: surgir var(--medio) ease-out; }
+:is(.tela-adm, .janela-adm) .segmentos button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+:is(.tela-adm, .janela-adm) .segmentos button:not(.ligado):hover { background: var(--azul-claro) !important; filter: none; }
+.tela-adm button.icone { min-width: 36px; min-height: 36px; }
+.tela-adm button.chave { min-height: 36px; }
+.tela-adm .chave:not(.ligada) .trilho { background: color-mix(in srgb, var(--sutil) 55%, var(--cartao)); }
+.avatar-adm { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--azul-claro); color: var(--azul); font-size: .76rem; font-weight: 700; }
+
+/* ---------- Tabelas (Pessoas e Obras) ---------- */
+.tela-adm tbody tr { transition: background-color var(--rapido); }
+.tela-adm tbody tr:last-child td { border-bottom: 0; }
+@media (hover: hover) { .tela-adm tbody tr:hover { background: color-mix(in srgb, var(--azul-claro) 55%, transparent); } }
+.tela-adm td { padding-block: .3rem; }
+.tela-adm td.nome { font-weight: 600; }
+.tela-adm td.acoes { width: 1%; text-align: right; }
+/* bloqueado ou desativado: texto apagado, mas legível, e botões inteiros */
+.tela-adm tr.inativa { opacity: 1; }
+.tela-adm tr.inativa td, .tela-adm tr.inativa .avatar-adm { color: var(--sutil); }
+.tela-adm tr.inativa :is(.avatar-adm, .chip) { background: transparent; border: 1px solid var(--borda); }
+.tela-adm .pessoa-nome { display: flex; align-items: center; gap: .55rem; }
+.tela-adm .procurar { position: relative; flex: 1; max-width: 520px; }
+.tela-adm .procurar svg { position: absolute; left: .7rem; top: 50%; translate: 0 -50%; color: var(--sutil); pointer-events: none; }
+.tela-adm .procurar input { width: 100%; padding-left: 2.3rem; }
+
+/* ---------- Janela da pessoa ---------- */
+.tela-adm .janela h4 { margin: .8rem 0 .4rem; }
+.tela-adm .janela .acoes:has(.segurar) { margin-top: 1.8rem; }   /* a dica do segurar não cobre o aviso */
+.tela-adm .linha-acesso { margin: 0; padding: .35rem 0; border-top: 1px solid var(--borda); }
+.tela-adm .linha-acesso + .obras-acesso { margin: 0 0 .6rem; }
+
+/* ---------- Permissões ---------- */
+.tela-adm button.perfil-item { gap: .5rem; padding-inline: .8rem; }
+.tela-adm button.perfil-item:not(.sel):hover { background: color-mix(in srgb, var(--azul-claro) 60%, transparent); filter: none; }
+.tela-adm .perfil-item.sel small { color: inherit; }
+.tela-adm .conteudo-perfil { animation: subir var(--medio) var(--suave); }
+.tela-adm .excecoes { max-width: 980px; }
+.tela-adm .grupo-perm h4 { color: var(--texto); font-size: .92rem; }
+.tela-adm .perm { padding-inline: .4rem; transition: background-color var(--rapido); }
+.tela-adm .perm:last-child { border-bottom: 0; }
+@media (hover: hover) { .tela-adm .perm:not(.com-excecao):hover { background: color-mix(in srgb, var(--azul-claro) 55%, transparent); } }
+.tela-adm .perm.com-excecao small { color: var(--texto); }
+.tela-adm .mini-seg { background: var(--cartao); }
+.tela-adm .mini-seg button { min-height: 36px; padding-inline: .7rem; }
+@media (min-width: 721px) {
+  .tela-adm .lista-perfis { position: sticky; top: calc(var(--topo) + 1rem); max-height: calc(100vh - var(--topo) - 2rem); overflow-y: auto; }
+  .tela-adm .lista-perfis > button { flex: none; }
+}
+@media (max-width: 720px) {
+  /* os perfis ficam lado a lado, para as permissões aparecerem logo */
+  .tela-adm .lista-perfis { flex-flow: row wrap; margin: 0; padding: .6rem; }
+  .tela-adm .perfil-item { flex: 1 1 auto; border-color: var(--borda); }
+}
+
+/* ---------- Feedbacks ---------- */
+.tela-adm .chips.filtros { gap: .4rem; margin-bottom: .75rem; }
+.tela-adm .filtros .chip { min-height: 36px; padding-inline: .9rem; font-size: .88rem; }
+.tela-adm .filtros .chip:not(.ligado):hover { border-color: var(--azul); color: var(--azul); filter: none; }
+.tela-adm .feedback { margin-bottom: .75rem; animation: subir var(--medio) var(--suave); }
+.tela-adm .feedback .lanc-topo { flex-wrap: wrap; gap: .2rem .5rem; }
+.tela-adm .texto-feedback { margin: .5rem 0 .7rem; max-width: 90ch; line-height: 1.45; }
+.tela-adm .status { font-size: .8rem; font-weight: 600; padding: .15rem .65rem; }
+.tela-adm .status.fb-nao_vai_ser_feito { border: 1px solid var(--borda); }
+.tela-adm .responder { margin: 0; padding-top: .7rem; border-top: 1px solid var(--borda); }
+.tela-adm .responder label { margin: 0; }
+.tela-adm .painel .acoes { margin-top: .6rem; }
+.tela-adm .painel button.mini { min-height: 36px; padding-inline: 1rem; }
+
+/* ---------- Enviar feedback e Configurações ---------- */
+.janela-adm .enviar { width: 100%; }
+.janela-adm .anexo-previa { animation: surgir var(--medio) ease-out; }
+.janela-adm .recebido { display: flex; align-items: center; gap: .6rem; }
+.janela-adm .recebido svg { flex: none; }
+.janela-adm .ver-feedbacks { min-height: 40px; margin-top: .6rem; }
+.janela-adm .cfg-quem { flex-direction: row; align-items: center; gap: .75rem; }
+.janela-adm .cfg-quem > div { display: flex; flex-direction: column; min-width: 0; }
+.janela-adm .cfg-quem .avatar-adm { width: 44px; height: 44px; font-size: 1rem; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 700px) {
+  .tela-adm :is(button.icone, button.chave) { min-width: 40px; min-height: 40px; }
+  .tela-adm :is(.filtros .chip, .painel button.mini, .segmentos button), .janela-adm .segmentos button { min-height: 42px; }
+  :is(.tela-adm .janela, .janela-adm) .acoes > button { flex: 1; }
+  .tela-adm .janela form > button { width: 100%; }
+  .tela-adm .procurar { max-width: none; }
+  .tela-adm .campo > span:first-child:not(:only-child) { display: none; }   /* o espaço que alinha as abas ao campo Sistema */
+
+  /* cada linha da tabela vira um cartão: nada fica escondido na rolagem para o lado */
+  .tela-adm > .tabela-rolavel { max-height: none; overflow: visible; border: 0; background: none; box-shadow: none; }
+  .tela-adm :is(table, tbody) { display: block; }
+  .tela-adm thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tela-adm tbody tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .5rem; margin-bottom: .6rem; padding: .5rem .5rem .4rem .8rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-1); }
+  .tela-adm tbody td { grid-column: 1 / -1; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .tela-adm tbody td:empty { display: none; }
+  .tela-adm tbody td.nome { grid-area: 1 / 1; font-size: 1rem; }
+  .tela-adm tbody td.acoes { grid-area: 1 / 2; display: flex; gap: .2rem; width: auto; }
+  .tela-adm td[data-rotulo]::before { content: attr(data-rotulo) ': '; color: var(--sutil); }
+  .tela-adm td .chips { padding-block: .3rem; }
+
+  .tela-adm .excecoes .perm { flex-wrap: wrap; padding-block: .5rem; }
+  .tela-adm .mini-seg { flex: 1 0 100%; }
+  .tela-adm .mini-seg button { font-size: .88rem; }
+
+  /* tipo, situação e botões na primeira linha; quem enviou, na segunda */
+  .tela-adm .feedback .lanc-topo > .sutil { order: 1; flex-basis: 100%; }
+  .tela-adm .responder > * { flex: 1 0 100%; }
+}
