@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
-import { brl0, mesAno, num } from '../lib/util'
+import { brl, mesAno, num } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
 import LinkObras from '../../comum/LinkObras'
 import { BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
@@ -45,10 +45,10 @@ export default function Obras() {
             <Link to={`/orcai/obras/${o.obra_id}/levantamento`}>
               <b>{o.obra}</b>
               <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
-              <span className="valor-grande">{brl0(o.total)}</span>
+              <span className="valor-grande">{brl(o.total)}</span>
               <span className="sutil pequeno">
-                {o.area_construida > 0 && <>R$ {num(o.total / o.area_construida, 0)}/m² · </>}
-                {o.aptos > 0 && <>{brl0(o.total / o.aptos)}/apto · </>}
+                {o.area_construida > 0 && <>{brl(o.total / o.area_construida)}/m² · </>}
+                {o.aptos > 0 && <>{brl(o.total / o.aptos)}/apto · </>}
                 {num(o.itens, 0)} itens{o.tarefas > 0 && `, ${num(o.tarefas, 0)} tarefas`}
               </span>
               {o.pendencias > 0 && <span className="pendente"><TriangleAlert size={14} /> {num(o.pendencias, 0)} pendências</span>}

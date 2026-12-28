@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { ChartNoAxesColumn, ChevronLeft, HardHat, ListChecks, Lock, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl, brl0, mesAno, num } from '../lib/util'
+import { brl, mesAno, num } from '../lib/util'
 import Levantamento from './Levantamento'
 import DadosObra from './DadosObra'
 import Pendencias from './Pendencias'
@@ -39,12 +39,12 @@ export default function Obra() {
           </span>
         </div>
         <dl className="numeros">
-          <div><dt>Material</dt><dd>{brl0(rev.material)}</dd></div>
-          <div><dt title="Contratos, taxas e verbas de serviço">Serviço</dt><dd>{brl0(rev.servico)}</dd></div>
-          <div><dt title="Equipe própria e preço por serviço">Mão de obra</dt><dd>{brl0(rev.mao_obra)}</dd></div>
-          {rev.area_construida > 0 && <div><dt>Por m²</dt><dd>R$ {num(rev.total / rev.area_construida, 0)}</dd></div>}
-          {rev.aptos > 0 && <div><dt>Por apto</dt><dd>{brl0(rev.total / rev.aptos)}</dd></div>}
-          <div className="forte"><dt>Total</dt><dd title={brl(rev.total)}>{brl0(rev.total)}</dd></div>
+          <div><dt>Material</dt><dd>{brl(rev.material)}</dd></div>
+          <div><dt title="Contratos, taxas e verbas de serviço">Serviço</dt><dd>{brl(rev.servico)}</dd></div>
+          <div><dt title="Equipe própria e preço por serviço">Mão de obra</dt><dd>{brl(rev.mao_obra)}</dd></div>
+          {rev.area_construida > 0 && <div><dt>Por m²</dt><dd>{brl(rev.total / rev.area_construida)}</dd></div>}
+          {rev.aptos > 0 && <div><dt>Por apto</dt><dd>{brl(rev.total / rev.aptos)}</dd></div>}
+          <div className="forte"><dt>Total</dt><dd>{brl(rev.total)}</dd></div>
         </dl>
       </div>
       <nav className="abas abas-obra">

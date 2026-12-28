@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link2, MessageSquare, MessageSquareText, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl, EH_CONTA, mesAno, num, paraNumero, paraTexto, pct, PROBLEMAS, qtd } from '../lib/util'
+import { brl, brlTexto, EH_CONTA, mesAno, num, paraNumero, paraTexto, pct, PROBLEMAS, qtd } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
 import Multiplicador from './Multiplicador'
 import BuscaInsumo from './BuscaInsumo'
@@ -134,9 +134,9 @@ const Linha = memo(function Linha({ item, edita, alvo, acoes }) {
         <td className="num">{qtd(item.qtd_total)}</td>
         <td className="num">
           <button type="button" className={`texto ${item.preco_da_obra ? 'proprio' : ''} ${falta('sem_preco') ? 'ruim' : ''}`} onClick={() => acoes.current.abrir('preco', item)}
-            title={item.preco_motivo ?? 'Ver de onde vem o preço'}>{item.preco_unit ? num(item.preco_unit, item.preco_unit < 1 ? 4 : 2) : 'sem preço'}</button>
+            title={item.preco_motivo ?? `Ver de onde vem o preço${item.preco_unit && item.preco_unit < 1 ? ` (valor usado na conta: ${num(item.preco_unit, 4)})` : ''}`}>{item.preco_unit ? brl(item.preco_unit) : 'sem preço'}</button>
         </td>
-        <td className="num forte">{num(item.total)}</td>
+        <td className="num forte">{brl(item.total)}</td>
         <td className="fim">
           {edita && ligar && <BotaoIcone icone={Link2} titulo="Ligar a um insumo da base" aoClicar={() => acoes.current.abrir('trocar', item)} tamanho={15} tabIndex={-1} />}
           {(edita || item.obs) && <BotaoIcone icone={item.obs ? MessageSquareText : MessageSquare} titulo={item.obs ? `Observação: ${item.obs}` : 'Escrever observação'}
@@ -210,7 +210,7 @@ function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
   const daBase = Boolean(item.insumo_id)
   const [meses, setMeses] = useState([])
   const [f, setF] = useState({
-    preco: item.preco_da_obra || !daBase ? paraTexto(item.preco_base) : '',
+    preco: item.preco_da_obra || !daBase ? brlTexto(item.preco_base) : '',
     mes: item.preco_da_obra ? item.mes_preco : rev.mes_incc,
     motivo: item.preco_motivo ?? '',
   })
@@ -243,7 +243,7 @@ function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
         <form onSubmit={enviar}>
           <h4>{daBase ? 'Usar outro preço só nesta obra' : 'Preço unitário'}</h4>
           <div className="linha">
-            <label>Preço (R$)<input value={f.preco} onChange={e => setF({ ...f, preco: e.target.value })} inputMode="decimal" required autoFocus /></label>
+            <label>Preço<input value={f.preco} onChange={e => setF({ ...f, preco: e.target.value })} inputMode="decimal" required autoFocus /></label>
             {daBase && (
               <label>Cotado em
                 <select value={f.mes} onChange={e => setF({ ...f, mes: e.target.value })}>{meses.map(m => <option key={m.mes} value={m.mes}>{mesAno(m.mes)}</option>)}</select>

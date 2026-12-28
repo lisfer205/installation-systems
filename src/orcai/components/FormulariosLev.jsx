@@ -60,7 +60,7 @@ export function Verba({ salvar, aoFechar }) {
         </div>
         <div className="linha">
           <label>Quantidade<input {...campo('qtd_texto')} required /></label>
-          <label>Preço unitário (R$)<input {...campo('preco')} inputMode="decimal" required /></label>
+          <label>Preço unitário<input {...campo('preco')} inputMode="decimal" required /></label>
         </div>
         {erro && <p className="erro">{erro}</p>}
         <button>Incluir</button>

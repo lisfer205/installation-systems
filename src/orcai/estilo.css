@@ -14,7 +14,7 @@
 .orcai .voltar { display: inline-flex; padding: .3rem; border-radius: 8px; }
 .orcai .voltar:hover { background: var(--azul-claro); }
 .orcai .abas { margin-bottom: .9rem; }
-.orcai .lev { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 1rem; align-items: start; }
+.orcai .lev { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 1rem; align-items: start; }
 .orcai .lev-menu { position: sticky; top: 4.2rem; display: flex; flex-direction: column; gap: .5rem; max-height: calc(100vh - 5.6rem); }
 .orcai .lev-lista { overflow-y: auto; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); }
 .orcai .lev-disc { display: flex; justify-content: space-between; gap: .6rem; padding: .45rem .7rem; font-size: .8rem; font-weight: 600; background: var(--cabecalho-tabela); position: sticky; top: 0; z-index: 1; font-variant-numeric: tabular-nums; }

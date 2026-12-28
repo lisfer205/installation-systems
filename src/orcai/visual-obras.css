@@ -35,7 +35,7 @@ main.orcai .resumo-filtro .segmentos button { min-height: 42px; }
 
 /* Barras: o espaço do valor fica reservado, para a maior barra não encolher e a proporção ser exata */
 @keyframes crescer { from { transform: scaleX(0); } }
-main.orcai .barras .barra-trilho { padding-right: 5.8rem; }
+main.orcai .barras .barra-trilho { padding-right: 7.6rem; }
 main.orcai .barras .barra { flex: none; margin: 0; background: none; border-radius: 0 4px 4px 0; transform-origin: left; animation: crescer var(--medio) var(--suave); }
 main.orcai .barras .barra-valor { font-size: .85rem; font-weight: 600; color: var(--texto); }
 main.orcai .barras .dica { animation: surgir var(--rapido) ease-out; }
@@ -78,7 +78,7 @@ main.orcai .parte-base .chip:not(.ligado):hover { border-color: var(--azul); col
 main.orcai .parte-base td.fim button.icone { width: 32px; height: 32px; }
 
 @media (max-width: 900px) {
-  main.orcai .cabeca-obra .numeros { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; width: 100%; gap: .4rem .8rem; }
+  main.orcai .cabeca-obra .numeros { display: grid; grid-template-columns: repeat(2, auto); justify-content: space-between; width: 100%; gap: .4rem .8rem; }
   main.orcai .cabeca-obra .numeros > div { padding: 0; border: 0; }
   main.orcai .cabeca-obra .numeros > .forte { order: -1; grid-column: 1 / -1; }
   main.orcai .resumo-bloco { grid-template-columns: minmax(0, 1fr); gap: .8rem; }

@@ -3,7 +3,7 @@ import { Pencil, Plus, Search } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos, useInsumos } from '../lib/base'
-import { brl, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero } from '../lib/util'
+import { brl, brlTexto, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
 import Cadastro from '../components/Cadastro'
 import { Carregando, Ima } from '../../comum/efeitos'
@@ -64,9 +64,9 @@ function Insumos() {
             {lista.slice(0, limite).map(i => (
               <tr key={i.id} className={i.ativo ? '' : 'inativa'}>
                 <td>{i.nome}</td><td className="sutil">{i.codigo}</td><td>{i.unidade}</td>
-                <td className="num">{i.preco ? num(i.preco) : <span className="selo grave">sem preço</span>}</td>
+                <td className="num">{i.preco ? brl(i.preco) : <span className="selo grave">sem preço</span>}</td>
                 <td className={velho(i) ? 'texto-aviso' : 'sutil'}>{mesAno(i.mes_preco)}</td>
-                <td className="num forte">{i.preco ? num(atual(i)) : '–'}</td><td className="num">{pct(i.perda)}</td>
+                <td className="num forte">{i.preco ? brl(atual(i)) : '–'}</td><td className="num">{pct(i.perda)}</td>
                 <td className="fim">{pode('cad_base') && <BotaoIcone icone={Pencil} titulo="Editar" aoClicar={() => setEditando(i)} tamanho={15} />}</td>
               </tr>
             ))}
@@ -83,7 +83,7 @@ function Insumos() {
 }
 
 function EditarInsumo({ insumo, meses, aoFechar }) {
-  const [f, setF] = useState({ codigo: insumo.codigo, nome: insumo.nome, unidade: insumo.unidade, preco: paraTexto(insumo.preco), mes_preco: insumo.mes_preco ?? meses[0]?.mes, perda: paraTexto(+(insumo.perda * 100).toFixed(4)), material: insumo.material ?? '', obs: insumo.obs ?? '', ativo: insumo.ativo })
+  const [f, setF] = useState({ codigo: insumo.codigo, nome: insumo.nome, unidade: insumo.unidade, preco: brlTexto(insumo.preco), mes_preco: insumo.mes_preco ?? meses[0]?.mes, perda: paraTexto(+(insumo.perda * 100).toFixed(4)), material: insumo.material ?? '', obs: insumo.obs ?? '', ativo: insumo.ativo })
   const [erro, setErro] = useState('')
   const campo = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) })
   async function salvar(e) {
@@ -106,7 +106,7 @@ function EditarInsumo({ insumo, meses, aoFechar }) {
           <label>Perda (%)<input {...campo('perda')} inputMode="decimal" /></label>
         </div>
         <div className="linha">
-          <label>Preço (R$)<input {...campo('preco')} inputMode="decimal" placeholder="Vazio = sem preço" /></label>
+          <label>Preço<input {...campo('preco')} inputMode="decimal" placeholder="Vazio = sem preço" /></label>
           <label>Cotado em<select {...campo('mes_preco')}>{meses.map(m => <option key={m.mes} value={m.mes}>{mesAno(m.mes)}</option>)}</select></label>
           <label>Material<input {...campo('material')} placeholder="PVC, aço…" /></label>
         </div>
@@ -237,7 +237,7 @@ function Servicos() {
       campos={[
         { chave: 'nome', nome: 'Serviço', obrigatorio: true, largo: true },
         { chave: 'unidade', nome: 'O que se conta', obrigatorio: true, dica: 'PAVIMENTO, M³ ESCAVADO…' },
-        { chave: 'preco', nome: 'Preço (R$)', tipo: 'numero', dica: 'Vazio = sem preço', mostra: s => (s.preco ? num(s.preco) : <span className="selo grave">sem preço</span>) },
+        { chave: 'preco', nome: 'Preço', tipo: 'numero', moeda: true, dica: 'Vazio = sem preço', mostra: s => (s.preco ? brl(s.preco) : <span className="selo grave">sem preço</span>) },
         { chave: 'mes_preco', nome: 'Preço de', tipo: 'escolha', opcoes: meses },
       ]} />
   )
@@ -250,7 +250,7 @@ function FuncoesPadrao() {
       explica="Toda obra nova nasce com estas funções. Mudar aqui não altera obras já criadas: nelas, o salário e os encargos ficam em Mão de obra."
       campos={[
         { chave: 'nome', nome: 'Função', obrigatorio: true, largo: true },
-        { chave: 'salario', nome: 'Salário (R$)', tipo: 'numero', mostra: f => (f.salario ? num(f.salario) : <span className="selo grave">sem salário</span>) },
+        { chave: 'salario', nome: 'Salário', tipo: 'numero', moeda: true, mostra: f => (f.salario ? brl(f.salario) : <span className="selo grave">sem salário</span>) },
         { chave: 'encargos', nome: 'Encargos (PIV)', tipo: 'numero', obrigatorio: true, dica: '1,80 = salário + 80%', mostra: f => num(f.encargos, 4) },
         { chave: 'ordem', nome: 'Ordem na lista', tipo: 'numero', obrigatorio: true, soJanela: true },
       ]} />

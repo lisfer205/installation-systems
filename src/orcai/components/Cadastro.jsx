@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
-import { normalizar, num, paraNumero, paraTexto } from '../lib/util'
+import { brlTexto, normalizar, num, paraNumero, paraTexto } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
 import { CampoBusca } from './Visual'
 import { Carregando } from '../../comum/efeitos'
@@ -49,7 +49,7 @@ export default function Cadastro({ tabela, ordem = 'nome', campos, novo, edita, 
 }
 
 function Editar({ tabela, campos, linha, titulo, aviso, ajustar, aoFechar, aoSalvar }) {
-  const [f, setF] = useState({ ...Object.fromEntries(campos.map(c => [c.chave, c.tipo === 'numero' ? paraTexto(linha[c.chave]) : linha[c.chave] ?? ''])), ativo: linha.ativo })
+  const [f, setF] = useState({ ...Object.fromEntries(campos.map(c => [c.chave, c.tipo === 'numero' ? (c.moeda ? brlTexto : paraTexto)(linha[c.chave]) : linha[c.chave] ?? ''])), ativo: linha.ativo })
   const [erro, setErro] = useState('')
   async function salvar(e) {
     e.preventDefault()

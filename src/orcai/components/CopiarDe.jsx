@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl0, buscarTudo, normalizar } from '../lib/util'
+import { brl, buscarTudo, normalizar } from '../lib/util'
 import { Janela } from '../../comum/ui'
 import { Carregando } from '../../comum/efeitos'
 
@@ -56,7 +56,7 @@ export default function CopiarDe({ rev, apropriacao, aoFechar, aoCopiar }) {
           {lista.slice(0, 80).map(s => (
             <button type="button" key={s.id} disabled={copiando != null} onClick={() => copiar(s)}>
               <span><b>{s.nome}</b><small>{s.apropriacoes.numero} {s.apropriacoes.nome}</small></span>
-              <small>{copiando === s.id ? 'Copiando…' : `${s.n} itens · ${brl0(s.v)}`}</small>
+              <small>{copiando === s.id ? 'Copiando…' : `${s.n} itens · ${brl(s.v)}`}</small>
             </button>
           ))}
           {!lista.length && <p className="sutil">Nada encontrado.</p>}

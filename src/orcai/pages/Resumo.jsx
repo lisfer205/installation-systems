@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl, brl0, num, porNumero } from '../lib/util'
+import { brl, num, porNumero } from '../lib/util'
 import { Carregando } from '../../comum/efeitos'
 import '../visual-obras.css'
 
@@ -56,7 +56,7 @@ export default function Resumo({ rev }) {
   const { doGrupo, disc } = visao
   const totalGrupo = grupo === 'todas' ? geral.total : princ.total
   const comValor = doGrupo.filter(l => l.total > 0)
-  const porM2 = v => (area > 0 ? brl0(v / area) : '—'), porUH = v => (uh > 0 ? brl0(v / uh) : '—')
+  const porM2 = v => (area > 0 ? brl(v / area) : '—'), porUH = v => (uh > 0 ? brl(v / uh) : '—')
 
   return (
     <div className="resumo">
@@ -104,18 +104,16 @@ function Bloco({ titulo, explica, v, geral, area, uh }) {
     <section className="cartao resumo-bloco">
       <h3>{titulo}</h3>
       <p className="sutil pequeno">{explica}</p>
-      <div className="resumo-total" title={brl(v.total)}>{brl0(v.total)}{geral > 0 && <span className="sutil">{num(v.total / geral * 100, 1)}% do total geral</span>}</div>
+      <div className="resumo-total">{brl(v.total)}{geral > 0 && <span className="sutil">{num(v.total / geral * 100, 1)}% do total geral</span>}</div>
       <dl className="resumo-numeros">
-        <div><dt>Por m²</dt><dd>{area > 0 ? brl0(v.total / area) : '—'}</dd></div>
-        <div><dt>Por unidade</dt><dd>{uh > 0 ? brl0(v.total / uh) : '—'}</dd></div>
-        <div><dt><span className="chave-cor material" />Material</dt><dd>{brl0(v.mat)}</dd></div>
-        <div><dt><span className="chave-cor mo" />Mão de obra</dt><dd>{brl0(v.mo)}</dd></div>
+        <div><dt>Por m²</dt><dd>{area > 0 ? brl(v.total / area) : '—'}</dd></div>
+        <div><dt>Por unidade</dt><dd>{uh > 0 ? brl(v.total / uh) : '—'}</dd></div>
+        <div><dt><span className="chave-cor material" />Material</dt><dd>{brl(v.mat)}</dd></div>
+        <div><dt><span className="chave-cor mo" />Mão de obra</dt><dd>{brl(v.mo)}</dd></div>
       </dl>
     </section>
   )
 }
-
-const compacto = v => (v >= 1e6 ? `R$ ${num(v / 1e6, 2)} mi` : v >= 1e3 ? `R$ ${num(v / 1e3, 0)} mil` : brl0(v))
 
 // Barras deitadas, material + mão de obra empilhados, do maior para o menor.
 function Barras({ titulo, itens, limite, totalGrupo, area, uh }) {
@@ -134,7 +132,7 @@ function Barras({ titulo, itens, limite, totalGrupo, area, uh }) {
       <ul onPointerLeave={() => setAtiva(null)}>
         {mostra.map(i => {
           const parte = totalGrupo > 0 ? `${num(i.total / totalGrupo * 100, 1)}%` : ''
-          const descricao = `${i.rotulo}: total ${brl0(i.total)}, material ${brl0(i.mat)}, mão de obra ${brl0(i.mo)}`
+          const descricao = `${i.rotulo}: total ${brl(i.total)}, material ${brl(i.mat)}, mão de obra ${brl(i.mo)}`
           return (
             <li key={i.chave} tabIndex={0} aria-label={descricao} className={ativa === i.chave ? 'ativa' : ''}
               onPointerEnter={() => setAtiva(i.chave)} onFocus={() => setAtiva(i.chave)} onBlur={() => setAtiva(null)}>
@@ -144,14 +142,14 @@ function Barras({ titulo, itens, limite, totalGrupo, area, uh }) {
                   {i.mat > 0 && <span className="seg material" style={{ flexGrow: i.mat }} />}
                   {i.mo > 0 && <span className="seg mo" style={{ flexGrow: i.mo }} />}
                 </span>
-                <span className="barra-valor">{compacto(i.total)}</span>
+                <span className="barra-valor">{brl(i.total)}</span>
               </span>
               {ativa === i.chave && (
                 <span className="dica" role="tooltip">
                   <b>{brl(i.total)}</b> <span className="sutil">{i.rotulo}{parte && ` · ${parte}`}</span>
                   <span className="dica-linha"><span className="traco material" /><b>{brl(i.mat)}</b> <span className="sutil">material</span></span>
                   <span className="dica-linha"><span className="traco mo" /><b>{brl(i.mo)}</b> <span className="sutil">mão de obra</span></span>
-                  {(area > 0 || uh > 0) && <span className="sutil">{area > 0 && `${brl0(i.total / area)}/m²`}{area > 0 && uh > 0 && ' · '}{uh > 0 && `${brl0(i.total / uh)}/unidade`}</span>}
+                  {(area > 0 || uh > 0) && <span className="sutil">{area > 0 && `${brl(i.total / area)}/m²`}{area > 0 && uh > 0 && ' · '}{uh > 0 && `${brl(i.total / uh)}/unidade`}</span>}
                 </span>
               )}
             </li>

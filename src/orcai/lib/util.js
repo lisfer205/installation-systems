@@ -1,6 +1,12 @@
 export const num = (v, casas = 2) => (v ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
-export const brl = v => `R$ ${num(v)}`
-export const brl0 = v => `R$ ${num(v, 0)}`
+// Todo valor em dinheiro do Orçaí aparece assim: R$ 1.234,56 (espaço fixo, para não quebrar a linha)
+export const brl = v => `${v < 0 && num(v) !== num(-0) ? '-' : ''}R$\u00a0${num(Math.abs(v ?? 0))}`
+// valor para o campo de digitar: no mínimo 2 casas, sem cortar as que o preço tiver a mais
+export function brlTexto(v) {
+  if (v == null || v === '') return ''
+  const [i, d = ''] = String(v).split('.')
+  return /e/i.test(String(v)) ? brl(v) : `R$ ${i.replace(/\B(?=(\d{3})+$)/g, '.')},${d.padEnd(2, '0')}`
+}
 // quantidade: mostra só as casas que existem (até 3)
 export const qtd = v => (v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 3 }))
 export const pct = v => `${((v ?? 0) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
@@ -33,7 +39,7 @@ export const paraTexto = v => (v == null ? '' : String(v).replace('.', ','))
 // "1.234,56" → 1234.56 (para campos de valor simples, como preço)
 export function paraNumero(s) {
   if (typeof s === 'number') return s
-  s = String(s ?? '').trim()
+  s = String(s ?? '').replace(/^\s*R\$/i, '').trim()
   if (!s) return null
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '')

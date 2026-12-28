@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl, EH_CONTA, mesAno, num, paraNumero, paraTexto, PROBLEMAS, qtd } from '../lib/util'
+import { brl, brlTexto, EH_CONTA, mesAno, num, paraNumero, paraTexto, PROBLEMAS, qtd } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
 import { ConfirmarExclusao } from './Visual'
 
@@ -62,8 +62,8 @@ export function TarefasDaApropriacao({ apr, rev, parametros, edita, alvo, aoMuda
                   <td className="num" title={EH_CONTA.test(t.qtd_texto ?? '') ? `Conta: ${t.qtd_texto}` : undefined}>{qtd(t.qtd)}</td>
                   <td>{t.unidade}</td>
                   <td className="num">{t.forma === 'equipe' ? num(t.horas, 1) : '–'}</td>
-                  <td className="num">{t.preco_unit == null ? '–' : num(t.preco_unit)}</td>
-                  <td className="num forte">{num(t.total)}</td>
+                  <td className="num">{t.preco_unit == null ? '–' : brl(t.preco_unit)}</td>
+                  <td className="num forte">{brl(t.total)}</td>
                   <td className="fim">
                     {t.obs && <BotaoIcone icone={MessageSquareText} titulo={t.obs} className="com-obs" aoClicar={() => setJanela(t)} tamanho={16} />}
                     {edita && <BotaoIcone icone={Pencil} titulo="Editar tarefa" aoClicar={() => setJanela(t)} tamanho={15} />}
@@ -89,7 +89,7 @@ export function JanelaTarefa({ tarefa, apr, apropriacoes, rev, parametros, edita
   const [f, setF] = useState({
     apropriacao_id: tarefa?.apropriacao_id ?? apr?.id ?? '', nome: tarefa?.nome ?? '', forma: tarefa?.forma ?? 'equipe',
     unidade: tarefa?.unidade ?? '', param: tarefa?.qtd_param_id ?? '', qtd: tarefa ? tarefa.qtd_texto ?? '' : '1',
-    servico: tarefa?.servico_id ?? '', preco: paraTexto(tarefa?.preco_obra), motivo: tarefa?.preco_motivo ?? '', obs: tarefa?.obs ?? '',
+    servico: tarefa?.servico_id ?? '', preco: brlTexto(tarefa?.preco_obra), motivo: tarefa?.preco_motivo ?? '', obs: tarefa?.obs ?? '',
   })
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -166,7 +166,7 @@ export function JanelaTarefa({ tarefa, apr, apropriacoes, rev, parametros, edita
             <>
               {servico && <p className="conta-preco">{servico.preco ? <>{brl(servico.preco)} <small>por {servico.unidade.toLowerCase()}, em {mesAno(servico.mes_preco)}. Vai para o INCC de {mesAno(rev.mes_incc)}.</small></> : <span className="texto-aviso">Este serviço está sem preço na base.</span>}</p>}
               <div className="linha">
-                <label>{servico ? 'Outro preço só nesta obra (R$)' : 'Preço (R$)'}<input {...campo('preco')} inputMode="decimal" placeholder={servico ? 'Vazio = usa o da base' : ''} /></label>
+                <label>{servico ? 'Outro preço só nesta obra' : 'Preço'}<input {...campo('preco')} inputMode="decimal" placeholder={servico ? 'Vazio = usa o da base' : ''} /></label>
                 {servico && f.preco.trim() && <label>Motivo<input {...campo('motivo')} required /></label>}
               </div>
             </>

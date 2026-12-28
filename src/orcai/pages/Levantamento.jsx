@@ -4,7 +4,7 @@ import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos } from '../lib/base'
-import { brl, brl0, buscarTudo, normalizar, num, porNumero, qtd, SITUACOES } from '../lib/util'
+import { brl, buscarTudo, normalizar, porNumero, qtd, SITUACOES } from '../lib/util'
 import { BotaoIcone, Chave } from '../../comum/ui'
 import BuscaInsumo from '../components/BuscaInsumo'
 import Multiplicador from '../components/Multiplicador'
@@ -66,14 +66,14 @@ export default function Levantamento({ rev, aoMudar }) {
             if (!aprs.length) return null
             return (
               <div key={d.id}>
-                <div className="lev-disc"><span>{d.numero} {d.nome}</span><span>{num(aprs.reduce((s, a) => s + a.total, 0), 0)}</span></div>
+                <div className="lev-disc"><span>{d.numero} {d.nome}</span><span>{brl(aprs.reduce((s, a) => s + a.total, 0))}</span></div>
                 {aprs.map(a => {
                   const Icone = ICONE[a.situacao]
                   return (
                     <button type="button" key={a.id} className={`lev-apr ${a.id === sel?.id ? 'sel' : ''} ${a.situacao}`} onClick={() => ir(`/orcai/obras/${rev.obra_id}/levantamento/${a.numero}`)}>
                       <Icone size={15} className="situacao" aria-label={SITUACOES[a.situacao]} />
                       <span className="nome">{a.numero} {a.nome}</span>
-                      <span className="valor">{a.pendencias > 0 && <TriangleAlert size={13} className="alerta" aria-label={`${a.pendencias} pendências`} />}{a.itens || a.tarefas ? num(a.total, 0) : '–'}</span>
+                      <span className="valor">{a.pendencias > 0 && <TriangleAlert size={13} className="alerta" aria-label={`${a.pendencias} pendências`} />}{a.itens || a.tarefas ? brl(a.total) : '–'}</span>
                     </button>
                   )
                 })}

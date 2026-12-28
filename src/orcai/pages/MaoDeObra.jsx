@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarRange, ChevronRight, MessageSquareText, Pencil, Plus, StretchHorizontal, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
-import { brl, brl0, buscarTudo, EH_CONTA, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero, PROBLEMAS, qtd, somarMeses } from '../lib/util'
+import { brl, brlTexto, buscarTudo, EH_CONTA, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero, PROBLEMAS, qtd, somarMeses } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
 import { ExcluirTarefa, JanelaTarefa } from '../components/Tarefas'
 import { CampoBusca } from '../components/Visual'
@@ -114,9 +114,9 @@ export default function MaoDeObra({ rev, aoMudar }) {
           {[['histograma', 'Histograma'], ['funcoes', 'Funções e encargos']].map(([k, v]) => <button type="button" key={k} className={parte === k ? 'ligado' : ''} onClick={() => setParte(k)}>{v}</button>)}
         </div>
         <dl className="numeros">
-          <div><dt>Horas das tarefas</dt><dd title={`${num(resumo.horas, 1)} horas`}>{brl0(resumo.custo_horas)}</dd></div>
-          <div><dt title="Tempo pago e não usado pelas tarefas. Está diluído no valor delas.">Ociosidade</dt><dd>{brl0(resumo.ociosidade)}{resumo.custo_horas > 0 && <span className="sutil"> ({pct(Math.round(resumo.ociosidade / resumo.custo_horas * 100) / 100)})</span>}</dd></div>
-          <div className="forte"><dt>Equipe contratada</dt><dd title={brl(resumo.custo_equipe)}>{brl0(resumo.custo_equipe)}</dd></div>
+          <div><dt>Horas das tarefas</dt><dd title={`${num(resumo.horas, 1)} horas`}>{brl(resumo.custo_horas)}</dd></div>
+          <div><dt title="Tempo pago e não usado pelas tarefas. Está diluído no valor delas.">Ociosidade</dt><dd>{brl(resumo.ociosidade)}{resumo.custo_horas > 0 && <span className="sutil"> ({pct(Math.round(resumo.ociosidade / resumo.custo_horas * 100) / 100)})</span>}</dd></div>
+          <div className="forte"><dt>Equipe contratada</dt><dd>{brl(resumo.custo_equipe)}</dd></div>
         </dl>
       </div>
       {erro && <p className="erro">{erro}</p>}
@@ -153,11 +153,11 @@ export default function MaoDeObra({ rev, aoMudar }) {
                         <tr key={t.id}>
                           <td className="insumo"><button type="button" className="texto" onClick={() => setJanela({ tipo: 'tarefa', tarefa: t })}>{t.nome}</button>
                             <small><Link to={`/orcai/obras/${rev.obra_id}/levantamento/${a?.numero}`}>{a?.numero} {a?.nome}</Link>{t.problemas.map(p => <span key={p} className="selo grave">{PROBLEMAS[p]?.curto ?? p}</span>)}</small></td>
-                          <td className="num">{qtd(t.qtd)}</td><td>{t.unidade}</td><td className="num">{t.preco_unit == null ? '–' : num(t.preco_unit)}</td><td className="num forte">{num(t.total)}</td>
+                          <td className="num">{qtd(t.qtd)}</td><td>{t.unidade}</td><td className="num">{t.preco_unit == null ? '–' : brl(t.preco_unit)}</td><td className="num forte">{brl(t.total)}</td>
                         </tr>
                       )
                     })}
-                    <tr className="total"><td colSpan={4}>Total</td><td className="num">{num(porServico.reduce((s, t) => s + t.total, 0))}</td></tr>
+                    <tr className="total"><td colSpan={4}>Total</td><td className="num">{brl(porServico.reduce((s, t) => s + t.total, 0))}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -251,7 +251,7 @@ function Histograma({ d, rev, horas, apr, alvo, editaTarefa, editaDados, gravarH
               return (
                 <tr key={x.id}>
                   <td className="fixa">{x.nome}</td>
-                  <td className="num sutil">{num(linha.reduce((s, e) => s + (e?.horas ?? 0), 0), 0)}</td><td className="num">{num(total * (x.custo_mes ?? 0), 0)}</td>
+                  <td className="num sutil">{num(linha.reduce((s, e) => s + (e?.horas ?? 0), 0), 0)}</td><td className="num">{brl(total * (x.custo_mes ?? 0))}</td>
                   {linha.map((e, i) => {
                     const k = `p:${x.id}:${i + 1}`
                     const falta = e && e.pessoas < e.necessarias
@@ -288,7 +288,7 @@ const Tarefa = memo(function Tarefa({ t, a, obra, meses, funcoes, aberta, alvo, 
             <ChevronRight size={15} className="seta" /><span>{t.nome}</span>{t.problemas.length > 0 && <TriangleAlert size={13} className="alerta" aria-label={t.problemas.map(p => PROBLEMAS[p]?.nome ?? p).join(', ')} />}
           </button>
         </td>
-        <td className="num">{t.horas ? num(t.horas, 0) : '–'}</td><td className="num">{num(t.total, 0)}</td>
+        <td className="num">{t.horas ? num(t.horas, 0) : '–'}</td><td className="num">{brl(t.total)}</td>
         {meses.map(m => <td key={m} className="cel soma">{horasCurta(soma.get(`${t.id}:${m}`))}</td>)}
       </tr>
       {aberta && (
@@ -310,7 +310,7 @@ const Tarefa = memo(function Tarefa({ t, a, obra, meses, funcoes, aberta, alvo, 
         const total = linha.reduce((s, h) => s + (h?.horas ?? 0), 0)
         return (
           <tr key={x.id} className={`mo-funcao ${total ? '' : 'sem'}`}>
-            <td className="fixa">{x.nome}</td><td className="num">{total ? num(total, 1) : ''}</td><td className="num sutil" title="Custo das horas, sem a ociosidade">{total ? num(total * (x.custo_hora ?? 0), 0) : ''}</td>
+            <td className="fixa">{x.nome}</td><td className="num">{total ? num(total, 1) : ''}</td><td className="num sutil" title="Custo das horas, sem a ociosidade">{total ? brl(total * (x.custo_hora ?? 0)) : ''}</td>
             {linha.map((h, i) => {
               const m = i + 1, k = `h:${t.id}:${x.id}:${m}`
               const perto = (func, mes) => func && mes >= 1 && mes <= meses.length ? `h:${t.id}:${func.id}:${mes}` : null
@@ -469,14 +469,14 @@ function Funcoes({ funcoes, rev, edita, aoMudar }) {
       {erro && <p className="erro">{erro}</p>}
       <div className="tabela-itens mo-funcoes">
         <table>
-          <thead><tr><th>Função</th><th className="num">Salário (R$)</th><th className="num">Encargos (PIV)</th><th className="num">Custo por mês</th><th className="num">Custo por hora</th>{edita && <th />}</tr></thead>
+          <thead><tr><th>Função</th><th className="num">Salário</th><th className="num">Encargos (PIV)</th><th className="num">Custo por mês</th><th className="num">Custo por hora</th>{edita && <th />}</tr></thead>
           <tbody>
             {funcoes.map(x => (
               <tr key={x.id}>
                 <td className="nome">{x.nome}</td>
-                <td className="num"><CampoNumero valor={x.salario} rotulo={`Salário de ${x.nome}`} edita={edita} vazio salvar={mudar(x, 'salario')} /></td>
+                <td className="num"><CampoNumero valor={x.salario} rotulo={`Salário de ${x.nome}`} edita={edita} vazio moeda salvar={mudar(x, 'salario')} /></td>
                 <td className="num"><CampoNumero valor={x.encargos} rotulo={`Encargos de ${x.nome}`} edita={edita} salvar={mudar(x, 'encargos')} /></td>
-                <td className="num">{x.custo_mes ? num(x.custo_mes) : <span className="selo grave">sem salário</span>}</td><td className="num">{x.custo_hora ? num(x.custo_hora) : '–'}</td>
+                <td className="num">{x.custo_mes ? brl(x.custo_mes) : <span className="selo grave">sem salário</span>}</td><td className="num">{x.custo_hora ? brl(x.custo_hora) : '–'}</td>
                 {edita && <td className="fim"><BotaoSegurar className="icone perigo" title="Excluir função (segure)" aria-label={`Excluir função ${x.nome}`} aoConfirmar={() => rodar(supabase.from('funcoes').delete().eq('id', x.id).select('id'))}><Trash2 size={15} /></BotaoSegurar></td>}
               </tr>
             ))}
@@ -496,12 +496,12 @@ function Funcoes({ funcoes, rev, edita, aoMudar }) {
   )
 }
 
-function CampoNumero({ valor, rotulo, edita, vazio, salvar }) {
-  const salvo = paraTexto(valor == null ? null : +valor.toFixed(4))      // só grava se a pessoa mudar
+function CampoNumero({ valor, rotulo, edita, vazio, moeda, salvar }) {
+  const salvo = (moeda ? brlTexto : paraTexto)(valor == null ? null : +valor.toFixed(4))      // só grava se a pessoa mudar
   const [v, setV] = useState(salvo)
   const [ruim, setRuim] = useState(false)
   useEffect(() => { setV(salvo); setRuim(false) }, [salvo])
-  if (!edita) return <b>{valor == null ? '–' : valor.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</b>
+  if (!edita) return <b>{valor == null ? '–' : moeda ? brl(valor) : valor.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</b>
   async function gravar() {
     if (v.trim() === salvo) return setRuim(false)
     const n = paraNumero(v)
