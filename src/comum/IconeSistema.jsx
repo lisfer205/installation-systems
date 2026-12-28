@@ -43,6 +43,13 @@ const ICONES = {
       <Tracinhos x={25.2} y={29} cor={AZUL} e={0.8} />
     </>
   )],
+  // etiqueta de preço: a base de preços de compra
+  precos: [AZUL, (
+    <>
+      <path fillRule="evenodd" d="M12 16.5A5.5 5.5 0 0 1 17.5 11H30.5A6 6 0 0 1 34.7 12.7L52 30A5.5 5.5 0 0 1 52 37.8L37.8 52A5.5 5.5 0 0 1 30 52L12.7 34.7A6 6 0 0 1 11 30.5ZM16.4 20.9A4.5 4.5 0 1 0 25.4 20.9A4.5 4.5 0 1 0 16.4 20.9Z" fill="#fff" />
+      <Tracinhos x={26.2} y={34.4} cor={VERMELHO} e={0.92} />
+    </>
+  )],
 }
 
 export default function IconeSistema({ id, tamanho }) {

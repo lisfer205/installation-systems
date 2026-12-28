@@ -1,0 +1,95 @@
+/* PreçoBase: Materiais, detalhe do material e Atualizar base. Preso a .precos. */
+.precos { --serie: #2f6bbf; }
+:root[data-tema='escuro'] .precos { --serie: #6f9be0; }
+.precos .voltar-p { min-height: 36px; margin-bottom: .3rem; text-decoration: none; }
+
+/* Materiais */
+.precos .materiais-p tbody tr { cursor: pointer; }
+@media (min-width: 701px) {
+  .precos .materiais-p { font-size: .86rem; }
+  .precos .materiais-p :is(th, td) { padding-inline: .4rem; }
+  .precos .materiais-p .c-insumo { min-width: 200px; }
+}
+.precos .materiais-p :is(.c-ultima_data, .c-compras) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.precos .materiais-p .c-ultimo_fornecedor { min-width: 130px; font-size: .86rem; }
+.precos .materiais-p .c-ultimo_preco { font-weight: 700; }
+
+/* Indicadores do material */
+.precos .titulo-linha h2 { overflow-wrap: anywhere; }
+.precos .unidade-p { flex-direction: row; align-items: center; gap: .5rem; margin: 0; }
+.precos .numeros-p { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: .7rem; margin-bottom: .6rem; }
+.precos .numeros-p > dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0; }
+.precos .numeros-p > dl > div { padding: .6rem .9rem; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); }
+.precos .numeros-p dt { font-size: .84rem; color: var(--sutil); }
+.precos .numeros-p dd { margin: 0; font-size: 1.3rem; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.precos .numeros-p small { display: block; font-size: .8rem; color: var(--sutil); }
+.precos .ultimo-p { display: flex; flex-direction: column; margin: 0; box-shadow: var(--sombra-1); }
+.precos .ultimo-p > strong { font-size: 2.3rem; line-height: 1.2; }
+.precos .ultimo-p > span { overflow-wrap: anywhere; }
+.precos .comparacao-p { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--borda); }
+.precos .comparacao-p b { display: flex; align-items: center; gap: .3rem; }
+.precos .comparacao-p .subiu { color: var(--vermelho); }
+.precos .comparacao-p .desceu { color: var(--verde); }
+.precos .lado-a-lado-p { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: 1rem 1.2rem; align-items: start; margin-bottom: 1rem; }
+.precos .lado-a-lado-p > section { min-width: 0; }
+.precos .lado-a-lado-p p { margin: 0 0 .5rem; }
+.precos .lado-a-lado-p .tabela-rolavel { max-height: 460px; margin-bottom: .5rem; }
+.precos .curta-p .c-insumo { min-width: 160px; font-size: .86rem; }
+
+.precos button.mais-p { margin-left: 0; }
+
+/* Gráfico */
+.precos .legenda-p { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; font-size: .84rem; color: var(--sutil); }
+.precos .legenda-p span { display: inline-flex; align-items: center; gap: .4rem; }
+.precos .legenda-p i { flex: none; width: 18px; height: 2px; background: var(--serie); }
+.precos .legenda-p .faixa { height: 12px; border-radius: 3px; opacity: .25; }
+.precos .legenda-p .falta { height: 1px; opacity: .6; }
+.precos .grafico-p { position: relative; margin: .4rem 0; border-radius: 8px; touch-action: pan-y; }
+.precos .grafico-p svg { display: block; }
+.precos .grafico-p text { font-size: 12px; fill: var(--sutil); font-variant-numeric: tabular-nums; }
+.precos .grafico-p .valor { font-size: 13px; font-weight: 700; fill: var(--texto); stroke: var(--cartao); stroke-width: 4px; paint-order: stroke; }
+.precos .grafico-p .grade { stroke: var(--borda); }
+.precos .grafico-p .faixa { fill: var(--serie); fill-opacity: .16; }
+.precos .grafico-p .mediana { fill: none; stroke: var(--serie); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.precos .grafico-p .falta { fill: none; stroke: var(--serie); stroke-opacity: .6; }
+.precos .grafico-p .mira { stroke: var(--sutil); }
+.precos .grafico-p circle { fill: var(--serie); stroke: var(--cartao); stroke-width: 2; }
+.precos .dica-p { position: absolute; z-index: 2; transform: translateX(-50%); display: flex; flex-direction: column; width: max-content; max-width: 184px; padding: .4rem .7rem; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); box-shadow: var(--sombra-2); font-size: .82rem; line-height: 1.35; color: var(--sutil); pointer-events: none; }
+.precos .dica-p b { font-size: 1.05rem; color: var(--texto); }
+.precos summary { cursor: pointer; padding: .5rem 0; font-weight: 600; color: var(--azul); }
+.precos details .tabela-rolavel { margin: 0; }
+
+/* Atualizar base */
+.precos dl.base-p { grid-template-columns: repeat(4, 1fr); }
+.precos dl.base-p dd { font-size: 1.15rem; }
+.precos .passos-p { margin: .3rem 0 1rem; padding-left: 1.3rem; }
+.precos .passos-p li { margin-bottom: .25rem; }
+.precos .arquivos-p { list-style: none; margin: 1rem 0; padding: 0; }
+.precos .arquivos-p > li { display: flex; align-items: flex-start; gap: .7rem; padding: .7rem 0; border-top: 1px solid var(--borda); }
+.precos .arquivos-p > li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.precos .arquivos-p > li > svg { flex: none; margin-top: .15rem; }
+.precos .arquivos-p p { margin: .15rem 0 0; font-size: .92rem; }
+.precos .arquivos-p :is(.aviso, .erro) { margin-top: .4rem; }
+.precos .arquivos-p .icone { min-width: 40px; min-height: 40px; }
+.precos .arquivos-p progress, .precos .total-p progress { display: block; width: 100%; height: 10px; margin-top: .4rem; }
+.precos .botoes-p { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+
+@media (max-width: 900px) { .precos .numeros-p { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .precos .numeros-p > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .precos .numeros-p dd { font-size: 1.1rem; }
+  .precos .materiais-p td.c-insumo, .precos .curta-p td.c-insumo { padding-right: 0; }
+  .precos .materiais-p td.c-insumo a { display: flex; align-items: center; min-height: 40px; }
+  .precos .materiais-p td.c-ultimo_preco { order: -2; font-size: 1.1rem; }
+  .precos .materiais-p td.c-ultima_data { order: -2; }
+  .precos .materiais-p td.c-unidade { order: -1; }
+  .precos .materiais-p td.c-ultimo_fornecedor { grid-column: 1 / -1; order: -1; min-width: 0; }
+  .precos .curta-p td.c-insumo { min-width: 0; font-weight: 600; }
+  .precos table.curta-p tr td.c-data { order: 0; font-size: .95rem; }
+  .precos .lado-a-lado-p .tabela-rolavel { max-height: none; }
+  .precos .voltar-p { min-height: 44px; }
+  .precos dl.base-p { grid-template-columns: repeat(2, 1fr); }
+  .precos dl.base-p > div:nth-child(n) { grid-column: auto; }
+  .precos dl.base-p dd { font-size: 1rem; }
+  .precos .botoes-p button { flex: 1 1 100%; }
+}

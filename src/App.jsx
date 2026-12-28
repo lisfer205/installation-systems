@@ -43,6 +43,7 @@ const SISTEMAS = {
   orcai: lazy(() => import('./orcai')),
   bora: lazy(() => import('./bora')),
   mapas: lazy(() => import('./mapas')),
+  precos: lazy(() => import('./precos')),
 }
 
 // Pessoas, Permissões e Obras abrem pela página inicial; Feedbacks, pelo botão do inseto na barra
