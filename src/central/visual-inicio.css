@@ -28,25 +28,21 @@
 .inicio .grade-sistemas { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
 .inicio h3 + .grade-sistemas { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: .75rem; margin-top: .6rem; }
 .inicio .cartao.sistema { border-radius: 14px; }
-.inicio .cartao.sistema:not(.adm) { min-height: 122px; }
+.inicio .cartao.sistema:not(.adm) { min-height: 100px; }
 .inicio .cartao.vazio { grid-column: 1 / -1; margin: 0; }
-.inicio .esqueleto { height: 122px; border-radius: 14px; }
+.inicio .esqueleto { height: 100px; border-radius: 14px; }
 .inicio .sis-icone { border-radius: 15px; transition: transform var(--medio) var(--suave); }
 .inicio .sis-texto { flex: 1; line-height: 1.35; }
 .inicio .sistema:not(.adm) .sis-texto b { font-size: 1.25rem; }
 .inicio .sis-texto small { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; margin-top: .35rem; }
 .inicio .sis-perfil { padding: .1rem .55rem; border-radius: 99px; background: var(--azul-claro); color: var(--azul); font-weight: 600; }
 
-/* A seta diz que o cartão abre; ao passar o mouse, acende */
-.inicio .sis-abrir { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--azul-claro); color: var(--azul); transition: background-color var(--rapido), color var(--rapido), transform var(--medio) var(--suave); }
-.inicio a.sistema:focus-visible .sis-abrir { background: var(--botao); color: #fff; }
 .inicio a.sistema:active { transform: scale(.985); }
 @media (hover: hover) {
-  .inicio a.sistema:hover .sis-abrir { background: var(--botao); color: #fff; transform: translateX(3px); }
   .inicio a.sistema:hover .sis-icone { transform: scale(1.05); }
 }
 
-/* Ainda não disponível: tracejado, sem sombra nem seta, com o texto legível */
+/* Ainda não disponível: tracejado, sem sombra, com o texto legível */
 .inicio .cartao.sistema.parado { opacity: 1; border: 1px dashed color-mix(in srgb, var(--sutil) 60%, transparent); background: none; }
 .inicio .sistema.parado .sis-icone { filter: grayscale(1); opacity: .55; }
 
@@ -59,6 +55,6 @@
 
 @media (max-width: 700px) {
   .inicio .grade-sistemas { gap: .75rem; margin-bottom: 1.5rem; }
-  .inicio .cartao.sistema:not(.adm) { min-height: 104px; padding: 1rem; gap: .85rem; }
-  .inicio .esqueleto { height: 104px; }
+  .inicio .cartao.sistema:not(.adm) { min-height: 94px; padding: 1rem; gap: .85rem; }
+  .inicio .esqueleto { height: 94px; }
 }

@@ -20,7 +20,7 @@ export default function App() {
     return (
       <div className="centro">
         <div className="cartao">
-          <h1>Sistemas da Instalações</h1>
+          <h1>InstalSystem</h1>
           <p>Falta configurar o Supabase: crie o arquivo <code>.env.local</code> a partir do <code>.env.example</code>.</p>
         </div>
       </div>
@@ -99,7 +99,7 @@ function Central() {
   const telas = TELAS.filter(t => gestor || !t.soGestor)
   return (
     <>
-      <Topo marca={<>Sistemas da <b>Instalações</b></>} />
+      <Topo marca={<>Instal<b>System</b></>} />
       <div ref={corpo}><main>
         <Routes>
           {telas.map(t => <Route key={t.caminho} path={t.caminho} element={t.elemento} />)}

@@ -28,8 +28,8 @@ export default defineConfig({
       includeAssets: ['icon.svg'],
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
       manifest: {
-        name: 'Sistemas da Instalações',
-        short_name: 'Instalações',
+        name: 'InstalSystem',
+        short_name: 'InstalSystem',
         description: 'Atarefando, Orçaí, Bora Instal e os próximos sistemas',
         lang: 'pt-BR',
         theme_color: '#1b3a6b',

@@ -24,7 +24,7 @@ export default function Login() {
       <form className="cartao login" onSubmit={entrar}>
         <div className="entrada-faixa">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="64" height="64" />
-          <h1>Sistemas da <b>Instalações</b></h1>
+          <h1>Instal<b>System</b></h1>
         </div>
         <div className="entrada-corpo">
           <label>Usuário

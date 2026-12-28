@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, ChevronRight, ExternalLink, ShieldCheck, Users } from 'lucide-react'
+import { Building2, ChevronRight, ShieldCheck, Users } from 'lucide-react'
 import { supabase, msgErro } from '../comum/supabase'
 import { useAuth } from '../comum/auth'
 import IconeSistema from '../comum/IconeSistema'
@@ -53,16 +53,13 @@ export default function Inicio() {
 }
 
 function Sistema({ s, perfil }) {
-  const Seta = s.integrado ? ArrowRight : ExternalLink
   const corpo = (
     <>
       <span className="sis-icone"><IconeSistema id={s.id} tamanho={60} /></span>
       <span className="sis-texto">
         <b>{s.nome}</b>
-        <span className="sutil">{s.descricao}</span>
-        <small className="sutil">{perfil && <span className="sis-perfil">{perfil}</span>}{!s.integrado && s.endereco && 'abre o site atual'}</small>
+        {perfil && <small><span className="sis-perfil">{perfil}</span></small>}
       </span>
-      {(s.integrado || s.endereco) && <span className="sis-abrir" aria-hidden="true"><Seta size={s.integrado ? 20 : 17} /></span>}
     </>
   )
   if (s.integrado) return <Link className="cartao sistema elevar" to={`/${s.id}`}>{corpo}</Link>
