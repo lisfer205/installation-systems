@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { ChartNoAxesColumn, ChevronLeft, HardHat, ListChecks, Lock, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ChartNoAxesColumn, ChevronLeft, GitCompareArrows, HardHat, ListChecks, Lock, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { brl, mesAno, num } from '../lib/util'
 import Levantamento from './Levantamento'
@@ -8,6 +8,7 @@ import DadosObra from './DadosObra'
 import Pendencias from './Pendencias'
 import MaoDeObra from './MaoDeObra'
 import Resumo from './Resumo'
+import Comparar from './Comparar'
 import { Carregando } from '../../comum/efeitos'
 import '../visual-obras.css'
 
@@ -17,7 +18,11 @@ export default function Obra() {
   const [erro, setErro] = useState('')
 
   const recarregar = useCallback(async () => {
-    const { data, error } = await supabase.from('revisoes_calc').select('*').eq('obra_id', id).order('numero', { ascending: false }).limit(1)
+    // acha a revisão primeiro: pelo id dela o banco soma só esta obra; pelo obra_id somaria todas
+    const ultima = await supabase.from('revisoes').select('id').eq('obra_id', id).order('numero', { ascending: false }).limit(1)
+    if (ultima.error) return setErro(msgErro(ultima.error))
+    if (!ultima.data.length) return setErro('Obra não encontrada, ou você não tem acesso a ela.')
+    const { data, error } = await supabase.from('revisoes_calc').select('*').eq('id', ultima.data[0].id)
     if (error) return setErro(msgErro(error))
     if (!data.length) return setErro('Obra não encontrada, ou você não tem acesso a ela.')
     setRev(data[0])
@@ -52,6 +57,7 @@ export default function Obra() {
         <NavLink to={`/orcai/obras/${id}/mao-de-obra`}><HardHat size={17} />Mão de obra</NavLink>
         <NavLink to={`/orcai/obras/${id}/dados`}><SlidersHorizontal size={17} />Dados da obra</NavLink>
         <NavLink to={`/orcai/obras/${id}/resumo`}><ChartNoAxesColumn size={17} />Resumo</NavLink>
+        <NavLink to={`/orcai/obras/${id}/comparar`}><GitCompareArrows size={17} />Comparar</NavLink>
         <NavLink to={`/orcai/obras/${id}/pendencias`}><TriangleAlert size={17} />Pendências {rev.pendencias > 0 && <span className="contador">{num(rev.pendencias, 0)}</span>}</NavLink>
       </nav>
       <Routes>
@@ -60,6 +66,7 @@ export default function Obra() {
         <Route path="mao-de-obra" element={<MaoDeObra rev={rev} aoMudar={recarregar} />} />
         <Route path="dados" element={<DadosObra rev={rev} aoMudar={recarregar} />} />
         <Route path="resumo" element={<Resumo rev={rev} />} />
+        <Route path="comparar" element={<Comparar rev={rev} />} />
         <Route path="pendencias" element={<Pendencias rev={rev} />} />
         <Route path="*" element={<Navigate to={`/orcai/obras/${id}/levantamento`} replace />} />
       </Routes>

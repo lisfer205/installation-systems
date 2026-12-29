@@ -1,0 +1,27 @@
+/* Comparação de apropriações entre obras */
+.comparar-controles { align-items: center; gap: .6rem 1.2rem; margin-bottom: .7rem; }
+main.orcai .comparar label.comparar-ordem { flex-direction: row; display: inline-flex; align-items: center; gap: .5rem; margin: 0; }
+main.orcai .comparar .comparar-ordem select { width: auto; margin: 0; }
+.comparar-obras { margin-bottom: .8rem; }
+.comparar-obras summary { cursor: pointer; padding: .3rem 0; font-weight: 600; }
+.comparar-obras summary .sutil { font-weight: 400; }
+.comparar-obras .chips { margin: .4rem 0 .6rem; }
+.comparar > .chips { margin: .7rem 0; }
+main.orcai .comparar .chip { min-height: 32px; padding: .2rem .75rem; }
+.comparar .bloco { display: block; }
+.tabela-comparar .num { white-space: nowrap; }
+main.orcai .tabela-comparar button.comparar-nome { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--borda); text-underline-offset: 3px; }
+main.orcai .tabela-comparar button.comparar-nome:hover { color: var(--azul); }
+main.orcai .tabela-comparar button.comparar-nome:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; border-radius: 4px; }
+.tabela-comparar .virada { transform: rotate(180deg); }
+.tabela-comparar tr.aberta > td { background: var(--azul-claro); }
+main.orcai .tabela-comparar tr.detalhe > td, main.orcai .tabela-comparar tr.detalhe:hover > td { background: var(--fundo); padding: .8rem 1rem; white-space: normal; }
+.situacao-comp { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .55rem; border-radius: 99px; border: 1px solid var(--borda); font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.situacao-comp.muito_acima { color: #fff; background: #b81f1f; border-color: #b81f1f; }
+.situacao-comp.acima { background: var(--amarelo); }
+.situacao-comp.perto svg { color: var(--verde); }
+.situacao-comp.sem { color: var(--sutil); font-weight: 400; }
+.comparar-detalhe .col-barra { width: 32%; min-width: 160px; }
+.comparar-detalhe tr.esta-obra > td { background: var(--azul-claro); font-weight: 700; }
+.comparar-detalhe .selo { margin-left: .4rem; }
+.comparar .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
