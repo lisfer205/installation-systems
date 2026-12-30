@@ -10,6 +10,7 @@ import {
 import { CardDemanda, Contadores, ItemLista, Modos, TopoDemanda } from '../components/Comuns'
 import { EditorCampos, Etapas } from '../components/CamposCategoria'
 import { FormDemanda, useFoto } from '../components/FormDemanda'
+import { Ligadas } from '../components/Apropriacoes'
 
 export default function Minhas() {
   const { u, demandas, config } = useBora()
@@ -125,6 +126,7 @@ function JanelaDemanda({ id, aoFechar }) {
   return (
     <Janela titulo="Demanda" aoFechar={aoFechar} largura={760}>
       <TopoDemanda e={e} />
+      <Ligadas e={e} aoGravar={atualizar} />
       <FormDemanda key={e.versao} e={e} aoFechar={aoFechar} atualizar={atualizar} />
     </Janela>
   )

@@ -244,6 +244,12 @@ await t('só imagem é aceita', G, `update obras_fotos set imagem = 'data:text/h
 
 // --- Responsável, estrutura e revisão fechada
 await t('orçamentista NÃO muda a estrutura', A, `update apropriacoes set nome = 'X' where id = 1`, { erro: 'situação' })
+await t('o que impede "pronta" é o mesmo que aparece em Pendências', null, `with v as (select apropriacao_id, case when tarefa_id is null then 'item' else 'tarefa' end tipo, problema, count(*)::int n from pendencias
+  where problema in ('sem_preco', 'sem_quantidade', 'sem_multiplicador') group by 1, 2, 3), b as (select * from problemas_que_barram(array(select id from apropriacoes)))
+  select (select count(*) from v) > 1 and not exists (select * from v except select * from b) and not exists (select * from b except select * from v) x`, { igual: true })
+await t('item sem preço ou sem quantidade impede "pronta"', A, `update apropriacoes set situacao = 'pronta' where id = 1`, { erro: 'Não dá para concluir: 1.1 PAREDES tem 1 item sem preço e 1 sem quantidade. Corrija no Orçaí' })
+await t('  … e fica como estava', A, `select situacao from apropriacoes where id = 1`, { igual: 'a_fazer' })
+await db.exec(`delete from itens where id in (select item_id from pendencias where apropriacao_id = 1 and problema in ('sem_preco', 'sem_quantidade', 'sem_multiplicador'))`)
 await t('orçamentista marca a apropriação como pronta', A, `update apropriacoes set situacao = 'pronta' where id = 1 returning situacao`, { igual: 'pronta' })
 await t('gestor passa a apropriação para outra pessoa', G, `update apropriacoes set responsavel_id = '${V}' where id = 1 returning numero`, { igual: '1.1' })
 await t('  … e quem não é responsável não edita mais', A, `update itens set qtd_texto = '1' where id = 1 returning id`, { check: r => r.length === 0 })

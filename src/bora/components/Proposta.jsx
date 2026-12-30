@@ -5,6 +5,8 @@ import { useBora } from '../lib/dados'
 import { AJUDA_INICIO_PREVISTO, CAMPOS_DATA, PRIORIDADES, ROTULOS, br, textoCampo } from '../lib/regras'
 import { CampoData, CampoEscolha, CampoTexto, IconeGravar } from './Comuns'
 import { EditorCampos } from './CamposCategoria'
+import { BlocoApropriacoes, TextoApropriacoes, erroDasDatas, useOrcamento } from './Apropriacoes'
+import { CATEGORIA_ORCAMENTO, maiorTermino, menorInicio } from '../lib/cronograma'
 import '../visual-criar.css'
 
 const CAMPOS = ['titulo', 'obra', 'categoria', 'descricao', 'data_inicio_prevista', 'prazo', 'prioridade', 'responsavel']
@@ -15,8 +17,9 @@ export const camposDaProposta = valores => [...[...CAMPOS, 'cancelar'].filter(k 
 
 export function useTextos() {
   const { campoDe, nomeDe, obraDe } = useBora()
-  const rotulo = k => campoDe(k)?.rotulo ?? ROTULOS[k] ?? k
-  const texto = (k, v) => {
+  const rotulo = k => campoDe(k)?.rotulo ?? (k === 'apropriacoes' ? 'Apropriações do orçamento' : ROTULOS[k]) ?? k
+  const texto = (k, v, valores) => {      // valores = a proposta inteira: as apropriações precisam da obra
+    if (k === 'apropriacoes') return <TextoApropriacoes valor={v} obra={valores?.obra} />
     const c = campoDe(k)
     if (c) return textoCampo(c, v) || '—'
     if (k === 'cancelar') return v === 'sim' ? 'Sim, cancelar' : ''
@@ -37,13 +40,21 @@ export function FormProposta({ tipo, inicial, demanda, pessoas, botao, ajustes, 
   const [v, setV] = useState({ ...Object.fromEntries(CAMPOS.map(k => [k, demanda?.[k] ?? ''])), ...inicial })
   const [texto, setTexto] = useState(motivoInicial)
   const [erro, setErro] = useState('')
-  const mudar = (k, x) => setV(a => ({ ...a, [k]: x }))
+  const mudar = (k, x) => setV(a => ({ ...a, [k]: x, ...(k === 'obra' && { apropriacoes: [] }) }))
+  const orcamento = useOrcamento(edicao ? '' : v.categoria, v.obra)
+  const ligadas = orcamento.linhas ? v.apropriacoes ?? [] : []
   const defs = edicao ? camposDa(demanda.categoria).filter(c => c.protegido) : camposDa(v.categoria)
   const extras = defs.filter(c => c.tipo !== 'checklist')
   async function enviar(e) {
     e.preventDefault()
     const valores = Object.fromEntries([...CAMPOS, ...extras.map(c => c.id)].map(k => [k, v[k] ?? demanda?.[k] ?? '']))
     if (edicao) valores.cancelar = v.cancelar === 'sim' ? 'sim' : ''
+    if (v.apropriacoes?.length && (orcamento.carregando || orcamento.erro)) return setErro('As apropriações desta sugestão ainda não abriram. Espere um pouco e tente de novo.')
+    if (ligadas.length) {
+      const problema = erroDasDatas(ligadas, orcamento.linhas)
+      if (problema) return setErro(problema)
+      Object.assign(valores, { apropriacoes: ligadas, data_inicio_prevista: menorInicio(ligadas), prazo: maiorTermino(ligadas) })
+    } else if (inicial?.apropriacoes && (!v.apropriacoes?.length || v.categoria !== CATEGORIA_ORCAMENTO)) valores.apropriacoes = []      // tirou todas: a lista vazia apaga
     setErro(await aoEnviar(valores, texto) ?? '')
   }
   const enviarBotao = <button className="com-icone principal" disabled={gravando}><IconeGravar icone={Send} gravando={gravando} /> {botao}</button>
@@ -57,12 +68,13 @@ export function FormProposta({ tipo, inicial, demanda, pessoas, botao, ajustes, 
       </div>
       <CampoTexto rotulo="Descrição" linhas={3} valor={v.descricao} aoMudar={x => mudar('descricao', x)} maxLength={1000} placeholder={edicao ? undefined : 'O que precisa ser feito e por quê'} />
       <div className="grade-campos c2">
-        <CampoData rotulo={edicao ? 'Início previsto' : 'Início previsto *'} ajuda={AJUDA_INICIO_PREVISTO} valor={v.data_inicio_prevista} aoMudar={x => mudar('data_inicio_prevista', x)} />
-        <CampoData rotulo={edicao || ajustes ? 'Prazo' : 'Prazo desejado'} valor={v.prazo} aoMudar={x => mudar('prazo', x)} />
+        <CampoData rotulo={edicao ? 'Início previsto' : 'Início previsto *'} ajuda={AJUDA_INICIO_PREVISTO} valor={ligadas.length ? menorInicio(ligadas) : v.data_inicio_prevista} aoMudar={x => mudar('data_inicio_prevista', x)} disabled={ligadas.length > 0} />
+        <CampoData rotulo={edicao || ajustes ? 'Prazo' : 'Prazo desejado'} valor={ligadas.length ? maiorTermino(ligadas) : v.prazo} aoMudar={x => mudar('prazo', x)} disabled={ligadas.length > 0} />
         <CampoEscolha rotulo={edicao || ajustes ? 'Prioridade' : 'Prioridade sugerida'} opcoes={PRIORIDADES} valor={v.prioridade} aoMudar={x => mudar('prioridade', x)} vazio={edicao || ajustes ? 'Escolha' : 'Opcional'} />
         <CampoEscolha rotulo={edicao || ajustes ? 'Responsável' : 'Responsável sugerido'} opcoes={pessoas} valor={v.responsavel} aoMudar={x => mudar('responsavel', x)} nomeDoAtual={nomeDe(v.responsavel)}
           vazio={edicao || ajustes ? 'Escolha' : 'Opcional'} ajuda={edicao && !ajustes ? 'Para pedir que a demanda passe para outra pessoa.' : undefined} />
       </div>
+      <BlocoApropriacoes orcamento={orcamento} valor={ligadas} aoMudar={x => mudar('apropriacoes', x)} />
       {extras.length > 0 && (
         <div className="bloco-lista" key={edicao ? 'edicao' : v.categoria}>
           <h4>Dados de {edicao ? demanda.categoria : v.categoria}{!edicao && !ajustes && <span className="sutil"> (opcional)</span>}</h4>

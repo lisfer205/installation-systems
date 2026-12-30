@@ -5,6 +5,8 @@ import { useBora } from '../lib/dados'
 import { AJUDA_INICIO_PREVISTO, PRIORIDADES, brCurta, paraQuemCriar } from '../lib/regras'
 import { CampoData, CampoEscolha, CampoTexto, Modos } from '../components/Comuns'
 import { EditorCampos, nomesDeTexto } from '../components/CamposCategoria'
+import { BlocoApropriacoes, erroDasDatas, useOrcamento } from '../components/Apropriacoes'
+import { ligavel, maiorTermino, menorInicio } from '../lib/cronograma'
 import Varias from './Varias'
 import '../visual-criar.css'
 
@@ -37,7 +39,10 @@ function Uma() {
   const [etapas, setEtapas] = useState('')
   const [rodada, setRodada] = useState(0)       // recomeça o formulário dos campos da categoria
   const [erro, setErro] = useState('')
-  const mudar = (k, x) => setV(a => ({ ...a, [k]: x }))
+  const orcamento = useOrcamento(v.categoria, v.obra, 'cronograma_editar')
+  const [escolhidas, setEscolhidas] = useState([])
+  const ligadas = orcamento.linhas ? escolhidas : []      // com apropriações, o início e o prazo saem delas
+  const mudar = (k, x) => { setV(a => ({ ...a, [k]: x })); if (k === 'obra') setEscolhidas([]) }
   const padrao = etapasPadrao(v.categoria)
   const defs = camposDa(v.categoria)
 
@@ -51,6 +56,7 @@ function Uma() {
     const e = porId[id]
     if (!e) return
     const naLista = { obra: opcoesObra.some(o => o.id === e.obra), categoria: categorias.includes(e.categoria), responsavel: pessoas.some(p => p.id === e.responsavel) }
+    setEscolhidas([])
     setV(Object.fromEntries(Object.keys(VAZIA).map(k => [k, naLista[k] === false ? '' : e[k]])))
     setExtras(Object.fromEntries(camposDa(e.categoria).map(c => [c.id, e[c.id]])))
     setEtapas((e.etapas ?? []).map(r => r.etapa).join('\n'))
@@ -59,9 +65,14 @@ function Uma() {
   async function criar() {
     const p = { ...v, ...Object.fromEntries(defs.filter(c => c.tipo !== 'checklist').map(c => [c.id, extras[c.id] ?? ''])) }
     if (u.pode('editar_etapas')) p.etapas = nomesDeTexto(etapas).map(etapa => ({ etapa, feito: false }))
-    const r = await gravar('criar_demanda', { p })
+    const problema = erroDasDatas(ligadas, orcamento.linhas)
+    if (problema) { setErro(problema); return false }
+    const r = ligadas.length
+      ? await gravar('criar_ligadas', { p_lista: [{ ...p, data_inicio_prevista: menorInicio(ligadas), prazo: maiorTermino(ligadas), apropriacoes: ligadas }] })
+      : await gravar('criar_demanda', { p })
     setErro(r.erro ?? '')
     if (r.erro) return false
+    setEscolhidas([])
     avisar('ok', `Demanda #${r.data} criada para ${nomeDe(v.responsavel)}.`)
     // mantém obra, categoria, responsável, prioridade e datas, para cadastrar em série
     setV({ ...v, titulo: '', descricao: '' })
@@ -85,13 +96,14 @@ function Uma() {
         <CampoEscolha rotulo="Categoria" opcoes={categorias} valor={v.categoria} aoMudar={trocarCategoria} />
         <CampoEscolha rotulo="Responsável *" opcoes={pessoas} valor={v.responsavel} aoMudar={x => mudar('responsavel', x)} />
         <CampoEscolha rotulo="Prioridade *" opcoes={PRIORIDADES} valor={v.prioridade} aoMudar={x => mudar('prioridade', x)} obrigatorio />
-        <CampoData rotulo="Início previsto *" ajuda={AJUDA_INICIO_PREVISTO} valor={v.data_inicio_prevista} aoMudar={x => mudar('data_inicio_prevista', x)} />
-        <CampoData rotulo="Prazo" valor={v.prazo} aoMudar={x => mudar('prazo', x)} />
+        <CampoData rotulo="Início previsto *" ajuda={AJUDA_INICIO_PREVISTO} valor={ligadas.length ? menorInicio(ligadas) : v.data_inicio_prevista} aoMudar={x => mudar('data_inicio_prevista', x)} disabled={ligadas.length > 0} />
+        <CampoData rotulo="Prazo" valor={ligadas.length ? maiorTermino(ligadas) : v.prazo} aoMudar={x => mudar('prazo', x)} disabled={ligadas.length > 0} />
       </div>
+      <BlocoApropriacoes orcamento={orcamento} valor={ligadas} aoMudar={setEscolhidas} serve={ligavel} />
       {v.responsavel && (abertas + 1 > limite
         ? <p className="aviso">{nomeDe(v.responsavel)} já tem {abertas} demandas abertas (limite {limite}). Dá para cadastrar mesmo assim, mas considere redistribuir.</p>
         : <p className="sutil pequeno">{nomeDe(v.responsavel)} tem {abertas} demandas abertas (limite {limite}).</p>)}
-      {!v.prazo && <p className="sutil pequeno">Sem prazo, a demanda vai aparecer na Faxina.</p>}
+      {!v.prazo && !ligadas.length && <p className="sutil pequeno">Sem prazo, a demanda vai aparecer na Faxina.</p>}
       <CampoTexto rotulo="Descrição" linhas={4} valor={v.descricao} aoMudar={x => mudar('descricao', x)} />
       {u.pode('editar_etapas') ? (
         <CampoTexto rotulo="Etapas da demanda" linhas={5} valor={etapas} aoMudar={setEtapas} placeholder={'Uma etapa por linha, na ordem.\nEx.: Levantar quantitativos\nPedir propostas\nEnviar para aprovação'}

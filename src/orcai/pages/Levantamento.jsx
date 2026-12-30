@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, FolderInput, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, FolderInput, PanelLeftClose, PanelLeftOpen, Pencil, Plus, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos } from '../lib/base'
-import { aceitaEdicao, brl, buscarTudo, normalizar, porNumero, qtd, SITUACOES } from '../lib/util'
+import { aceitaEdicao, BARRAM, brl, buscarTudo, normalizar, porNumero, qtd, resumoBarram, SITUACOES } from '../lib/util'
 import { BotaoIcone, Chave } from '../../comum/ui'
 import BuscaInsumo from '../components/BuscaInsumo'
 import Multiplicador from '../components/Multiplicador'
@@ -22,7 +22,7 @@ import { BotaoAcao, Carregando, Ima } from '../../comum/efeitos'
 const CHAVE_LISTA = 'orcai_lista_apropriacoes'
 const estreita = () => matchMedia('(max-width: 900px)').matches
 
-const ICONE = { a_fazer: Circle, fazendo: CircleDot, pronta: CircleCheck, nao_se_aplica: Ban }
+const ICONE = { a_fazer: Circle, fazendo: CircleDot, pronta: CircleCheck, aprovada: ShieldCheck, nao_se_aplica: Ban }
 
 export default function Levantamento({ rev, aoMudar }) {
   const { apr } = useParams()
@@ -66,7 +66,8 @@ export default function Levantamento({ rev, aoMudar }) {
   const sel = apr ? lista.find(a => a.numero === apr) : lista.find(a => a.situacao !== 'nao_se_aplica')
   const f = normalizar(filtro)
   const visiveis = lista.filter(a => (f ? normalizar(`${a.numero} ${a.nome}`).includes(f) : todas || a.situacao !== 'nao_se_aplica' || a.id === sel?.id))
-  const escondidas = lista.filter(a => a.situacao === 'nao_se_aplica').length
+  const quantas = s => lista.filter(a => a.situacao === s).length
+  const escondidas = quantas('nao_se_aplica'), prontas = quantas('pronta'), aprovadas = quantas('aprovada')
   return (
     <div className={`lev revelar ${aberta ? '' : 'recolhida'}`}>
       {!aberta && (
@@ -79,6 +80,7 @@ export default function Levantamento({ rev, aoMudar }) {
           <CampoBusca value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="Procurar apropriação…" aria-label="Procurar apropriação" />
           <BotaoIcone icone={PanelLeftClose} titulo="Recolher a lista de apropriações" aria-expanded aoClicar={() => mostrarLista(false)} />
         </div>
+        <p className="sutil pequeno lev-conta">{prontas} {prontas === 1 ? 'pronta' : 'prontas'} · {aprovadas} {aprovadas === 1 ? 'aprovada' : 'aprovadas'} · {lista.length - escondidas} no total</p>
         <div className="lev-lista">
           {disciplinas.map(d => {
             const aprs = visiveis.filter(a => a.disciplina_id === d.id)
@@ -123,6 +125,8 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
   const [abertas, setAbertas] = useState(new Set())
   const [janela, setJanela] = useState(null)      // 'nova' | 'copiar' | 'editar'
   const [erro, setErro] = useState('')
+  const [barrada, setBarrada] = useState(null)    // { acao, falta }: pendências que impediram a mudança de situação
+  const [indo, setIndo] = useState(null)          // situação escolhida, enquanto confere e grava
   const [desfazer, setDesfazer] = useState(null)  // { texto, acao }
   const [saindo, setSaindo] = useState(null)      // subapropriação que espera a confirmação para sair
   const [movendo, setMovendo] = useState(null)    // subapropriação que vai para outra apropriação
@@ -144,6 +148,7 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
     } catch (e) { setSubs([]); setErro(msgErro(e)) }
   }, [apr.id, alvoSub])
   useEffect(() => { carregar() }, [carregar])
+  useEffect(() => { setBarrada(null) }, [apr.pendencias])   // corrigiu algo: o aviso ficou velho
   useEffect(() => { if (alvoSub) setAbertas(v => new Set([...v, alvoSub])) }, [alvoSub])
   useEffect(() => {
     if (!desfazer) return
@@ -172,11 +177,26 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
   }, [aoMudar])
 
   // devolve a mensagem de erro, ou nada se deu certo
-  async function mudarApr(campos) {
+  async function mudarApr(campos, esperar) {
     setErro('')
     const { error } = await supabase.from('apropriacoes').update(campos).eq('id', apr.id)
     if (error) return msgErro(error)
-    aoMudarJa()
+    const lida = aoMudarJa()
+    if (esperar) await lida
+  }
+  // Pronta e aprovada não aceitam item sem preço, sem quantidade ou sem multiplicador. Se não der, o seletor volta sozinho.
+  async function mudarSituacao(nova) {
+    setErro(''); setBarrada(null); setIndo(nova)
+    const falha = await (async () => {
+      if (nova === 'aprovada' || (nova === 'pronta' && apr.situacao !== 'aprovada')) {
+        const { data, error } = await supabase.from('pendencias').select('problema,tarefa_id').eq('revisao_id', rev.id).eq('apropriacao_id', apr.id).in('problema', BARRAM)
+        if (error) return msgErro(error)
+        if (data.length) return setBarrada({ acao: nova === 'pronta' ? 'marcar como pronta' : 'aprovar', falta: resumoBarram(data) })
+      }
+      return mudarApr({ situacao: nova }, true)
+    })()
+    if (falha) setErro(falha)
+    setIndo(null)
   }
   async function duplicar(s) {
     setErro('')
@@ -225,6 +245,7 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
     if (falha) setErro(falha)
   }
 
+  const aprovada = apr.situacao === 'aprovada'
   const indicador = parametros.find(p => p.id === apr.indicador_id)
   const total = totais.material + totais.servico + maoObra
   const proximaOrdem = Math.max(0, ...(subs ?? []).map(s => s.ordem)) + 1
@@ -247,12 +268,19 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
           {indicador?.valor > 0 && indicador.nome !== 'VERBA' && <div><dt title={`${qtd(indicador.valor)} no total`}>Por {indicador.nome.toLowerCase()}</dt><dd>{brl(total / indicador.valor)}</dd></div>}
           <div className="forte"><dt>Total</dt><dd>{brl(total)}</dd></div>
         </dl>
-        <select value={apr.situacao} disabled={!edita} aria-label="Situação" className={`sel-situacao ${apr.situacao}`}
-          onChange={async e => { const falha = await mudarApr({ situacao: e.target.value }); if (falha) setErro(falha) }}>
-          {Object.entries(SITUACOES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        <span className="campo-situacao">
+          {aprovada && <ShieldCheck size={18} className="selo-aprovada" aria-hidden="true" />}
+          <select value={indo ?? apr.situacao} disabled={!edita || indo != null || (aprovada && !gestor)} aria-label="Situação" className={`sel-situacao ${indo ?? apr.situacao}`}
+            title={aprovada && !gestor ? 'Só o gestor tira a aprovação' : undefined} onChange={e => mudarSituacao(e.target.value)}>
+            {Object.entries(SITUACOES).filter(([k]) => k !== 'aprovada' || gestor || aprovada).map(([k, v]) => (
+              <option key={k} value={k} disabled={k === 'aprovada' && !['pronta', 'aprovada'].includes(apr.situacao)}>{v}</option>
+            ))}
+          </select>
+        </span>
       </div>
-      {erro && <p className="erro">{erro}</p>}
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      {barrada && <p className="erro" role="alert">Não dá para {barrada.acao}: {barrada.falta}. <Link to={`/orcai/obras/${rev.obra_id}/pendencias`}>Ver em Pendências</Link></p>}
+      {edita && aprovada && !gestor && <p className="aviso pequeno">Aprovada: só o gestor muda a situação.</p>}
       {!edita && <p className="aviso pequeno">{rev.situacao === 'fechada' ? 'Revisão fechada: só leitura.' : rev.entregue_em && !gestor ? 'Obra entregue: só o gestor edita.' : 'Você pode ver, mas não editar esta apropriação.'}</p>}
 
       {!subs ? <Carregando linhas={3} /> : subs.map(s => (
@@ -277,7 +305,7 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
         }} />
       )}
       {janela === 'copiar' && <CopiarDe rev={rev} apropriacao={apr} aoFechar={() => setJanela(null)} aoCopiar={async id => { await carregar(id); aoMudar() }} />}
-      {janela === 'editar' && <EditarApropriacao apr={apr} parametros={parametros} usuarios={usuarios} salvar={mudarApr} aoFechar={() => setJanela(null)} />}
+      {janela === 'editar' && <EditarApropriacao apr={apr} parametros={parametros} usuarios={usuarios} salvar={campos => mudarApr(campos)} aoFechar={() => setJanela(null)} />}
       {movendo && <MoverPara sub={movendo} destinos={lista.filter(a => a.id !== apr.id && podeEditar(a))} mover={d => moverSub(movendo, d)} aoFechar={() => setMovendo(null)} />}
       {saindo && (
         <ConfirmarExclusao titulo="Excluir subapropriação" excluir={() => excluirSub(saindo)} aoFechar={() => setSaindo(null)}>

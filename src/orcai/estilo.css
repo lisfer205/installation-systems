@@ -27,6 +27,10 @@
 .orcai button.lev-apr.sel { background: var(--azul-claro); font-weight: 600; }
 .orcai .lev-apr .situacao { margin-top: .1rem; color: var(--sutil); }
 .orcai .lev-apr.pronta .situacao { color: var(--verde); }
+.orcai { --aprovada: #6a3fb5; --aprovada-fundo: #f1ebfb; }
+:root[data-tema='escuro'] .orcai { --aprovada: #bda2f2; --aprovada-fundo: #2c2342; }
+.orcai .lev-apr.aprovada .situacao { color: var(--aprovada); }
+.orcai .lev-conta { margin: 0; font-variant-numeric: tabular-nums; }
 .orcai .lev-apr.fazendo .situacao { color: var(--azul); }
 .orcai .lev-apr.nao_se_aplica .nome { color: var(--sutil); }
 .orcai .lev-apr .valor { display: inline-flex; align-items: center; gap: .25rem; color: var(--sutil); font-variant-numeric: tabular-nums; font-weight: 400; }
@@ -36,6 +40,8 @@
 .orcai .apr-titulo h3 { margin: 0; }
 .orcai .sel-situacao { min-height: 36px; padding: .25rem .5rem; }
 .orcai .sel-situacao.pronta { color: var(--verde); font-weight: 600; }
+.orcai .campo-situacao { display: inline-flex; align-items: center; gap: .35rem; }
+.orcai .selo-aprovada { flex: none; color: var(--aprovada); }
 .orcai .cartao.sub { padding: .5rem .7rem .7rem; margin-bottom: .8rem; }
 .orcai .sub-topo { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .orcai button.sub-nome { background: none; color: var(--texto); padding: .2rem; min-height: 0; text-align: left; }

@@ -53,7 +53,7 @@ export const porNumero = (a, b) => {
   return x[0] - y[0] || x[1] - y[1]
 }
 
-export const SITUACOES = { a_fazer: 'A fazer', fazendo: 'Fazendo', pronta: 'Pronta', nao_se_aplica: 'Não se aplica' }
+export const SITUACOES = { a_fazer: 'A fazer', fazendo: 'Fazendo', pronta: 'Pronta', aprovada: 'Aprovada', nao_se_aplica: 'Não se aplica' }
 
 // O que cada pendência quer dizer e como resolver
 export const PROBLEMAS = {
@@ -72,6 +72,24 @@ export const PROBLEMAS = {
   sem_sienge:         { nome: 'Apropriação sem código do Sienge', curto: 'sem Sienge',  como: 'Informe o código do Sienge na apropriação.' },
   indicador_zero:     { nome: 'Indicador da apropriação sem valor', curto: 'indicador zero', como: 'Sem ele não há preço unitário. Preencha o parâmetro em Dados da obra.' },
   aptos_diferentes:   { nome: 'Quantidade de aptos não fecha', curto: 'aptos',          como: 'A soma das torres e a soma dos tipos de apto são diferentes.', grave: true },
+}
+
+// Pendências que impedem a apropriação de ficar pronta. Quem garante é o banco (conferir_pronta).
+export const BARRAM = ['sem_preco', 'sem_quantidade', 'sem_multiplicador']
+
+// linhas da visão "pendencias" → '2 itens sem preço, 1 sem quantidade e 1 tarefa sem preço'; vazio se nada barra
+export function resumoBarram(pendencias) {
+  const partes = []
+  for (const [um, varios, daTarefa] of [['item', 'itens', false], ['tarefa', 'tarefas', true]]) {
+    let primeira = true
+    for (const k of BARRAM) {
+      const n = pendencias.filter(p => p.problema === k && (p.tarefa_id != null) === daTarefa).length
+      if (!n) continue
+      partes.push(`${n}${primeira ? ` ${n === 1 ? um : varios}` : ''} ${PROBLEMAS[k].curto}`)
+      primeira = false
+    }
+  }
+  return partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`
 }
 
 // tem conta no texto digitado? (um número negativo sozinho não é conta)

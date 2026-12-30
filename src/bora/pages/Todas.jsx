@@ -10,6 +10,7 @@ import {
   paraQuemPassar, podeCampos, porUrgencia, statusPermitidos,
 } from '../lib/regras'
 import { exportar } from '../lib/excel'
+import { Ligadas } from '../components/Apropriacoes'
 import { CampoData, CampoEscolha, CampoTexto, CardDemanda, Confirmar, Contadores, IconeGravar, TopoDemanda } from '../components/Comuns'
 import { AvisoFaltando, CamposLeitura, EditorCampos, Etapas, EtapasLeitura } from '../components/CamposCategoria'
 
@@ -94,6 +95,7 @@ function JanelaDetalhe({ foto, aoFechar }) {
         {e.tempo_gasto !== null && ` · tempo gasto ${e.tempo_gasto} dias`}{e.pendente && ` · sugestão #${e.pendente.id} de ${e.pendente.autor} aguardando decisão`}
       </p>
       {e.revisao && <p className="aviso">Revisão pendente: {e.revisao}</p>}
+      <Ligadas e={e} aoGravar={() => setAtual(true)} />
       <Detalhe key={e.versao} e={e} aoFechar={aoFechar} aoConflito={() => setAtual(true)} nome={nomeDe(e.responsavel)} />
       <Historico id={e.id} />
       <Excluir e={e} aoFechar={aoFechar} aoConflito={() => setAtual(true)} />

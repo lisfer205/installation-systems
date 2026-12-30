@@ -83,7 +83,7 @@ function Pendente({ s }) {
           </table>
         </div>
       )}
-      {criacao && <div className="dados-sugestao">{campos.map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, proposta[k])}</div>)}</div>}
+      {criacao && <div className="dados-sugestao">{campos.map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, proposta[k], proposta)}</div>)}</div>}
       {conflito && (
         <>
           <p className="aviso">A demanda mudou depois da sugestão nos campos marcados com ⚠️. Confira antes de aplicar.</p>

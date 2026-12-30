@@ -26,6 +26,7 @@
 :root .orcai .sel-situacao { font-weight: 600; border-radius: 99px; padding-inline: .8rem; cursor: pointer; }
 :root .orcai .sel-situacao:disabled { cursor: default; }
 :root .orcai .sel-situacao.pronta { background: var(--ok-fundo); border-color: var(--verde); }
+:root .orcai .sel-situacao.aprovada { background: var(--aprovada-fundo); border-color: var(--aprovada); color: var(--aprovada); }
 :root .orcai .sel-situacao.fazendo { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
 :root .orcai .sel-situacao option { background: var(--cartao); color: var(--texto); font-weight: 400; }
 

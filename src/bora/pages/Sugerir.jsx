@@ -98,7 +98,7 @@ function MinhaSugestao({ s, aoEditar }) {
   // enquanto está pendente, compara com a demanda de agora; depois, com a de quando foi sugerida
   const antes = k => (s.situacao === 'Pendente' && demanda ? demanda[k] : s.valores_antes[k])
   const linhas = valores => camposDaProposta(valores).map(k => (
-    <div key={k} className="quebra"><b>{rotulo(k)}:</b> {s.tipo === 'edicao' && k !== 'cancelar' ? <>{texto(k, antes(k))} → <mark>{texto(k, valores[k])}</mark></> : texto(k, valores[k])}</div>
+    <div key={k} className="quebra"><b>{rotulo(k)}:</b> {s.tipo === 'edicao' && k !== 'cancelar' ? <>{texto(k, antes(k))} → <mark>{texto(k, valores[k])}</mark></> : texto(k, valores[k], valores)}</div>
   ))
   async function excluir() {
     const r = await gravar('excluir_sugestao', { p_id: s.id, p_versao: s.versao }, `Sugestão #${s.id} excluída.`)
@@ -112,7 +112,7 @@ function MinhaSugestao({ s, aoEditar }) {
       {s.motivo && <p className="quebra"><b>Motivo:</b> {s.motivo}</p>}
       {reprovada && <p className="erro quebra">Reprovada por {s.decidido_por}: {s.comentario}</p>}
       {s.situacao.startsWith('Aprovada') && <p className="ok quebra">{s.situacao} por {s.decidido_por} em {brHora(s.decidido_em).slice(0, 10)}{s.comentario && `: ${s.comentario}`}</p>}
-      {s.situacao === 'Aprovada com ajustes' && s.valores_aplicados && <><b>Como ficou:</b><div className="dados-sugestao">{camposDaProposta(s.valores_aplicados).map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, s.valores_aplicados[k])}</div>)}</div></>}
+      {s.situacao === 'Aprovada com ajustes' && s.valores_aplicados && <><b>Como ficou:</b><div className="dados-sugestao">{camposDaProposta(s.valores_aplicados).map(k => <div key={k} className="quebra"><b>{rotulo(k)}:</b> {texto(k, s.valores_aplicados[k], s.valores_aplicados)}</div>)}</div></>}
       {(reprovada || s.situacao === 'Pendente') && (
         <div className="acoes espaco quebra-linha decisao">
           <button type="button" className="secundario mini com-icone" onClick={aoEditar}><Pencil size={15} /> {reprovada ? 'Corrigir e reenviar' : 'Editar'}</button>

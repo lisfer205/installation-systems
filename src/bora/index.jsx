@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { BrushCleaning, CircleCheckBig, Inbox, LayoutDashboard, Lightbulb, ListChecks, Map, MapPinPlus, RefreshCw, Settings, ShieldUser, StickyNote, Table2, X } from 'lucide-react'
+import { BrushCleaning, CalendarRange, CircleCheckBig, Inbox, LayoutDashboard, Lightbulb, ListChecks, Map, MapPinPlus, RefreshCw, Settings, ShieldUser, StickyNote, Table2, X } from 'lucide-react'
 import { useAuth } from '../comum/auth'
 import Estrutura from '../comum/Estrutura'
 import { BotaoIcone } from '../comum/ui'
@@ -20,6 +20,7 @@ import './estilo.css'
 import './barra.css'
 
 const Anotacoes = lazy(() => import('./pages/Anotacoes'))
+const Cronograma = lazy(() => import('./pages/Cronograma'))
 const Configuracoes = lazy(() => import('./pages/Configuracoes'))
 
 // permissões: basta uma. contador: número ao lado do nome.
@@ -31,6 +32,7 @@ const TELAS = [
   { id: 'todas', secao: 'Gestão', icone: Table2, nome: 'Todas as demandas', permissoes: ['tela_todas'], Tela: Todas },
   { id: 'mapas', secao: 'Gestão', icone: Map, nome: 'Mapas', permissoes: ['tela_mapas'], Tela: Mapas },
   { id: 'iniciar', secao: 'Gestão', icone: MapPinPlus, nome: 'Mapas a iniciar', cuidaDosMapas: true, Tela: Iniciar },
+  { id: 'cronograma', secao: 'Gestão', icone: CalendarRange, nome: 'Cronograma do orçamento', permissoes: ['tela_cronograma'], Tela: Cronograma },
   { id: 'nova', secao: 'Gestão', icone: CircleCheckBig, nome: 'Nova demanda', permissoes: ['criar', 'criar_grupo'], Tela: Nova },
   { id: 'sugestoes', secao: 'Gestão', icone: Inbox, nome: 'Sugestões', permissoes: ['aprovar_sugestoes', 'aprovar_sugestoes_grupo'], Tela: Sugestoes, contador: s => s.decide && s.situacao === 'Pendente' },
   { id: 'faxina', secao: 'Gestão', icone: BrushCleaning, nome: 'Faxina', permissoes: ['tela_faxina'], Tela: Faxina },
