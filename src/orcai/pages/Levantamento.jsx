@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, FolderInput, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, FolderInput, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos } from '../lib/base'
@@ -18,6 +18,10 @@ import { BotaoAjuda } from '../components/Ajuda'
 import { CampoBusca, ConfirmarExclusao } from '../components/Visual'
 import { BotaoAcao, Carregando, Ima } from '../../comum/efeitos'
 
+// Tela estreita: a lista começa recolhida e fecha ao escolher. Tela larga: fica como a pessoa deixou neste aparelho.
+const CHAVE_LISTA = 'orcai_lista_apropriacoes'
+const estreita = () => matchMedia('(max-width: 900px)').matches
+
 const ICONE = { a_fazer: Circle, fazendo: CircleDot, pronta: CircleCheck, nao_se_aplica: Ban }
 
 export default function Levantamento({ rev, aoMudar }) {
@@ -29,6 +33,7 @@ export default function Levantamento({ rev, aoMudar }) {
   const [usuarios, setUsuarios] = useState([])
   const [filtro, setFiltro] = useState('')
   const [todas, setTodas] = useState(false)
+  const [aberta, setAberta] = useState(() => !estreita() && localStorage.getItem(CHAVE_LISTA) !== 'recolhida')
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
@@ -51,6 +56,11 @@ export default function Levantamento({ rev, aoMudar }) {
   }, [carregar, aoMudar])
   useEffect(() => () => clearTimeout(espera.current), [])
 
+  function mostrarLista(v) {
+    setAberta(v)
+    if (!estreita()) localStorage.setItem(CHAVE_LISTA, v ? 'aberta' : 'recolhida')
+  }
+
   if (erro) return <p className="erro">{erro}</p>
   if (!lista) return <Carregando linhas={6} altura={42} />
   const sel = apr ? lista.find(a => a.numero === apr) : lista.find(a => a.situacao !== 'nao_se_aplica')
@@ -58,9 +68,17 @@ export default function Levantamento({ rev, aoMudar }) {
   const visiveis = lista.filter(a => (f ? normalizar(`${a.numero} ${a.nome}`).includes(f) : todas || a.situacao !== 'nao_se_aplica' || a.id === sel?.id))
   const escondidas = lista.filter(a => a.situacao === 'nao_se_aplica').length
   return (
-    <div className="lev revelar">
-      <aside className="lev-menu">
-        <CampoBusca value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="Procurar apropriação…" aria-label="Procurar apropriação" />
+    <div className={`lev revelar ${aberta ? '' : 'recolhida'}`}>
+      {!aberta && (
+        <button type="button" className="secundario com-icone lev-mostrar" aria-expanded={false} onClick={() => mostrarLista(true)}>
+          <PanelLeftOpen size={17} /> Apropriações
+        </button>
+      )}
+      {aberta && <aside className="lev-menu">
+        <div className="lev-busca">
+          <CampoBusca value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="Procurar apropriação…" aria-label="Procurar apropriação" />
+          <BotaoIcone icone={PanelLeftClose} titulo="Recolher a lista de apropriações" aria-expanded aoClicar={() => mostrarLista(false)} />
+        </div>
         <div className="lev-lista">
           {disciplinas.map(d => {
             const aprs = visiveis.filter(a => a.disciplina_id === d.id)
@@ -71,7 +89,7 @@ export default function Levantamento({ rev, aoMudar }) {
                 {aprs.map(a => {
                   const Icone = ICONE[a.situacao]
                   return (
-                    <button type="button" key={a.id} className={`lev-apr ${a.id === sel?.id ? 'sel' : ''} ${a.situacao}`} onClick={() => ir(`/orcai/obras/${rev.obra_id}/levantamento/${a.numero}`)}>
+                    <button type="button" key={a.id} className={`lev-apr ${a.id === sel?.id ? 'sel' : ''} ${a.situacao}`} onClick={() => { ir(`/orcai/obras/${rev.obra_id}/levantamento/${a.numero}`); if (estreita()) setAberta(false) }}>
                       <Icone size={15} className="situacao" aria-label={SITUACOES[a.situacao]} />
                       <span className="nome">{a.numero} {a.nome}</span>
                       <span className="valor">{a.pendencias > 0 && <TriangleAlert size={13} className="alerta" aria-label={`${a.pendencias} pendências`} />}{a.itens || a.tarefas ? brl(a.total) : '–'}</span>
@@ -84,7 +102,7 @@ export default function Levantamento({ rev, aoMudar }) {
           {!visiveis.length && <p className="sutil pequeno">Nada encontrado.</p>}
         </div>
         {escondidas > 0 && !f && <Chave ligado={todas} aoMudar={setTodas} rotulo={`Mostrar ${escondidas} que não se aplicam`} />}
-      </aside>
+      </aside>}
       <section className="lev-corpo">
         {sel ? <Apropriacao key={sel.id} apr={sel} lista={lista} rev={rev} parametros={parametros} usuarios={usuarios} aoMudar={mudou} aoMudarJa={carregar} />
           : <div className="cartao vazio"><p>Escolha uma apropriação na lista.</p></div>}

@@ -3,15 +3,19 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
-import { brl, mesAno, num } from '../lib/util'
+import { brl, buscarTudo, mesAno, num } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../../comum/ui'
 import LinkObras from '../../comum/LinkObras'
 import { BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
 import '../visual-obras.css'
 
+// R$ 378,81/m² · R$ 29.427,72/apto (só o que a obra tem preenchido)
+const porUnidade = (o, v) => [o.area_construida > 0 && `${brl(v / o.area_construida)}/m²`, o.aptos > 0 && `${brl(v / o.aptos)}/apto`].filter(Boolean).join(' · ')
+
 export default function Obras() {
   const { pode } = useSistema()
   const [obras, setObras] = useState(null)
+  const [principais, setPrincipais] = useState(null)   // revisão → total das apropriações principais
   const [erro, setErro] = useState('')
   const [janela, setJanela] = useState(null)      // 'nova' | obra em edição
   const [arquivadas, setArquivadas] = useState(false)
@@ -23,6 +27,17 @@ export default function Obras() {
     setObras([...new Map(data.map(r => [r.obra_id, r])).values()])
   }, [])
   useEffect(() => { carregar() }, [carregar])
+  // mesma regra da aba Resumo: soma das apropriações marcadas como principais na lista padrão
+  useEffect(() => {
+    Promise.all([
+      buscarTudo(() => supabase.from('apropriacoes_padrao').select('id').eq('principal', true).order('id')),
+      buscarTudo(() => supabase.from('apropriacoes_calc').select('id,revisao_id,padrao_id,total').order('id')),
+    ]).then(([p, a]) => {
+      const ids = new Set(p.map(x => x.id)), soma = new Map()
+      for (const x of a) if (ids.has(x.padrao_id)) soma.set(x.revisao_id, (soma.get(x.revisao_id) ?? 0) + +x.total)
+      setPrincipais(soma)
+    }).catch(e => setErro(msgErro(e)))
+  }, [])
 
   if (!obras) return <Carregando linhas={3} altura={150} />
   const visiveis = obras.filter(o => o.ativa || arquivadas)
@@ -45,12 +60,17 @@ export default function Obras() {
             <Link to={`/orcai/obras/${o.obra_id}/levantamento`}>
               <b>{o.obra}</b>
               <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
-              <span className="valor-grande">{brl(o.total)}</span>
-              <span className="sutil pequeno">
-                {o.area_construida > 0 && <>{brl(o.total / o.area_construida)}/m² · </>}
-                {o.aptos > 0 && <>{brl(o.total / o.aptos)}/apto · </>}
-                {num(o.itens, 0)} itens{o.tarefas > 0 && `, ${num(o.tarefas, 0)} tarefas`}
+              <span className="obra-valor geral">
+                <small>Total geral</small>
+                <span className="valor-grande">{brl(o.total)}</span>
+                <span className="sutil pequeno">{porUnidade(o, o.total)}</span>
               </span>
+              <span className="obra-valor principais">
+                <small>Instalações principais</small>
+                <span className="valor-medio">{principais ? brl(principais.get(o.id) ?? 0) : '…'}</span>
+                {principais && <span className="sutil pequeno">{porUnidade(o, principais.get(o.id) ?? 0)}</span>}
+              </span>
+              {!(o.area_construida > 0) && <span className="sutil pequeno">Sem R$/m²: falta a área construída em Dados da obra.</span>}
               {o.pendencias > 0 && <span className="pendente"><TriangleAlert size={14} /> {num(o.pendencias, 0)} pendências</span>}
             </Link>
             {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Arquivar ou excluir o orçamento" aoClicar={() => setJanela(o)} />}

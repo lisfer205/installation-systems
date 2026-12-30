@@ -8,6 +8,12 @@ main.orcai .cartao.obra > a { height: 100%; min-height: 150px; border-radius: in
 main.orcai .cartao.obra b { padding-right: 2.4rem; line-height: 1.25; }
 main.orcai .cartao.obra > button.icone { width: 40px; height: 40px; top: .5rem; }
 main.orcai .cartao.obra .valor-grande { font-size: 1.7rem; font-weight: 700; line-height: 1.2; color: var(--azul); }
+main.orcai .cartao.obra .obra-valor { display: flex; flex-direction: column; margin-top: .35rem; }
+main.orcai .cartao.obra .obra-valor small { font-size: .8rem; font-weight: 600; color: var(--sutil); }
+main.orcai .cartao.obra .obra-valor + .obra-valor { padding-top: .45rem; border-top: 1px solid var(--borda); }
+main.orcai .cartao.obra .geral :is(small, .valor-grande) { color: var(--azul); }
+main.orcai .cartao.obra .principais :is(small, .valor-medio) { color: var(--vermelho); }
+main.orcai .cartao.obra .valor-medio { font-size: 1.25rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
 main.orcai .cartao.obra .pendente { align-self: flex-start; margin-top: auto; padding: .1rem .6rem; border-radius: 99px; background: var(--amarelo); }
 main.orcai .painel.excluir { background: var(--erro-fundo); }
 main.orcai .painel.excluir p { margin-top: 0; }

@@ -16,6 +16,10 @@
 .orcai .abas { margin-bottom: .9rem; }
 .orcai .lev { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 1rem; align-items: start; }
 .orcai .lev-menu { position: sticky; top: 4.2rem; display: flex; flex-direction: column; gap: .5rem; max-height: calc(100vh - 5.6rem); }
+.orcai .lev.recolhida { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.orcai .lev-mostrar { justify-self: start; }
+.orcai .lev-busca { display: flex; align-items: center; gap: .3rem; }
+.orcai .lev-busca > :first-child { flex: 1; min-width: 0; }
 .orcai .lev-lista { overflow-y: auto; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); }
 .orcai .lev-disc { display: flex; justify-content: space-between; gap: .6rem; padding: .45rem .7rem; font-size: .8rem; font-weight: 600; background: var(--cabecalho-tabela); position: sticky; top: 0; z-index: 1; font-variant-numeric: tabular-nums; }
 .orcai button.lev-apr { display: grid; grid-template-columns: 16px 1fr auto; gap: .5rem; align-items: start; width: 100%; padding: .4rem .7rem; min-height: 0; background: transparent; color: var(--texto); font-weight: 400; font-size: .86rem; line-height: 1.25; text-align: left; border-radius: 0; border-bottom: 1px solid var(--borda); }
