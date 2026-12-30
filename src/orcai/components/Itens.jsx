@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link2, MessageSquare, MessageSquareText, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl, brlTexto, EH_CONTA, mesAno, num, paraNumero, paraTexto, pct, PROBLEMAS, qtd } from '../lib/util'
+import { brl, brlTexto, buscarTudo, EH_CONTA, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero, PROBLEMAS, qtd } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
 import Multiplicador from './Multiplicador'
 import BuscaInsumo from './BuscaInsumo'
@@ -33,6 +33,23 @@ export default function Itens({ itens, parametros, edita, rev, multSub, focar, a
       },
     })
   }
+  // mesmo preço nas linhas iguais, que podem estar em outras apropriações. A tela só recarrega as desta.
+  async function repetirPreco(item, preco, iguais) {
+    const aqui = lista => [item.id, ...lista.filter(i => i.apropriacao_id === item.apropriacao_id).map(i => i.id)]
+    const { data, error } = await supabase.from('itens').update({ preco }).in('id', iguais.map(i => i.id)).or('preco.is.null,preco.eq.0').select('id')
+    if (error) return msgErro(error)
+    const ids = new Set(data.map(i => i.id)), feitos = iguais.filter(i => ids.has(i.id))
+    await recarregarItens(aqui(feitos))
+    if (feitos.length) aoDesfazer({
+      texto: `${brl(preco)} em mais ${feitos.length} ${feitos.length === 1 ? 'linha' : 'linhas'} de "${item.nome}".`,
+      acao: async () => {
+        const r = await supabase.from('itens').update({ preco: null }).in('id', [...ids]).eq('preco', preco).select('id')
+        r.error ? alert(msgErro(r.error)) : await recarregarItens(aqui(feitos))
+      },
+    })
+    const faltou = iguais.length - feitos.length
+    if (faltou) return `${faltou} ${faltou === 1 ? 'linha não mudou' : 'linhas não mudaram'}: você não pode editar a apropriação, ou alguém já pôs o preço.`
+  }
   function proximo(id) {
     const i = itens.findIndex(x => x.id === id)
     const prox = itens[i + 1]
@@ -58,7 +75,7 @@ export default function Itens({ itens, parametros, edita, rev, multSub, focar, a
       </div>
       {tipo === 'mult' && <Multiplicador titulo={item.nome} atual={item.mult_proprio ? item : {}} herdado={multSub} parametros={parametros} aoSalvar={c => salvar(item.id, c)} aoFechar={fechar} />}
       {tipo === 'perda' && <Perda item={item} salvar={c => salvar(item.id, c)} aoFechar={fechar} />}
-      {tipo === 'preco' && <Preco item={item} rev={rev} edita={edita} aoFechar={fechar} salvarVerba={c => salvar(item.id, c)}
+      {tipo === 'preco' && <Preco item={item} rev={rev} edita={edita} aoFechar={fechar} salvarVerba={c => salvar(item.id, c)} repetir={(preco, iguais) => repetirPreco(item, preco, iguais)}
         aoSalvar={() => recarregarItens(itens.filter(i => i.insumo_id === item.insumo_id).map(i => i.id))} />}
       {tipo === 'obs' && <Observacao item={item} edita={edita} salvar={c => salvar(item.id, c)} aoFechar={fechar} />}
       {tipo === 'trocar' && (
@@ -206,7 +223,7 @@ function Perda({ item, salvar, aoFechar }) {
 }
 
 // De onde vem o preço, e a opção de usar outro só nesta obra
-function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
+function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba, repetir }) {
   const daBase = Boolean(item.insumo_id)
   const [meses, setMeses] = useState([])
   const [f, setF] = useState({
@@ -215,6 +232,7 @@ function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
     motivo: item.preco_motivo ?? '',
   })
   const [erro, setErro] = useState('')
+  const [iguais, setIguais] = useState(null)      // { preco, linhas, onde }: já salvou nesta e pergunta das outras
   useEffect(() => { supabase.from('incc').select('mes').order('mes', { ascending: false }).then(({ data }) => setMeses(data ?? [])) }, [])
 
   async function enviar(e) {
@@ -223,7 +241,12 @@ function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
     if (!(preco > 0)) return setErro('Informe um preço maior que zero. Exemplo: 1.234,56')
     if (!daBase) {
       const falha = await salvarVerba({ preco })
-      return falha ? setErro(falha) : aoFechar()
+      if (falha) return setErro(falha)
+      if (item.tipo !== 'insumo') return aoFechar()
+      try {
+        const achou = await linhasIguais(item)
+        return achou.linhas.length ? setIguais({ preco, ...achou }) : aoFechar()
+      } catch (x) { return setErro(`O preço foi salvo nesta linha, mas não deu para procurar outras iguais: ${msgErro(x)}`) }
     }
     const { error } = await supabase.from('precos_obra').upsert({ revisao_id: rev.id, insumo_id: item.insumo_id, preco, mes_preco: f.mes, motivo: f.motivo })
     if (error) return setErro(msgErro(error))
@@ -234,6 +257,7 @@ function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
     if (error) return setErro(msgErro(error))
     await aoSalvar(); aoFechar()
   }
+  if (iguais) return <Repetir item={item} {...iguais} repetir={repetir} aoFechar={aoFechar} />
   return (
     <Janela titulo={item.nome} aoFechar={aoFechar}>
       {daBase && (item.preco_base
@@ -259,6 +283,43 @@ function Preco({ item, rev, edita, aoFechar, aoSalvar, salvarVerba }) {
           </div>
         </form>
       )}
+    </Janela>
+  )
+}
+
+// Sem código na base, cada linha tem o seu preço. Procura na obra as de mesmo nome e unidade que ainda estão sem.
+async function linhasIguais(item) {
+  const un = normalizar(item.unidade), nome = normalizar(item.nome)
+  const todas = await buscarTudo(() => supabase.from('itens_calc').select('id,nome,unidade,preco_unit,qtd_total,apropriacao_id')
+    .eq('revisao_id', item.revisao_id).eq('tipo', 'insumo').is('insumo_id', null).order('id'))
+  const linhas = todas.filter(i => i.id !== item.id && !i.preco_unit && normalizar(i.nome) === nome && normalizar(i.unidade) === un)
+  if (!linhas.length) return { linhas }
+  const { data, error } = await supabase.from('apropriacoes').select('id,numero').in('id', [...new Set(linhas.map(i => i.apropriacao_id))])
+  if (error) throw error
+  return { linhas, onde: data.map(a => a.numero).sort((a, b) => porNumero({ numero: a }, { numero: b })) }
+}
+
+function Repetir({ item, preco, linhas, onde, repetir, aoFechar }) {
+  const [erro, setErro] = useState('')
+  const [indo, setIndo] = useState(false)
+  const uma = linhas.length === 1
+  const total = linhas.reduce((s, i) => s + (i.qtd_total ?? 0), 0)
+  async function sim() {
+    setIndo(true)
+    const falha = await repetir(preco, linhas)
+    setIndo(false)
+    falha ? setErro(falha) : aoFechar()
+  }
+  return (
+    <Janela titulo="Usar o mesmo preço nas outras?" aoFechar={aoFechar}>
+      <p>{brl(preco)} salvo nesta linha. Há mais <b>{linhas.length} {uma ? 'linha' : 'linhas'}</b> de <b>{item.nome}</b> sem preço nesta obra{onde.length === 1 ? `, na ${onde[0]}` : `: ${onde.join(', ')}`}.</p>
+      <p className="conta-preco">{qtd(total)}{item.unidade ? ` ${item.unidade}` : ''} × {brl(preco)} = <b>{brl(total * preco)}</b> <small>a mais no orçamento</small></p>
+      <p className="sutil pequeno">Quem já tem preço não muda.{!item.unidade && ' O item está sem unidade: confira se o preço é da mesma medida da quantidade.'}</p>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <div className="acoes">
+        {!erro && <button type="button" disabled={indo} onClick={sim} autoFocus>{uma ? 'Usar na outra linha' : `Usar nas ${linhas.length} linhas`}</button>}
+        <button type="button" className="secundario" disabled={indo} onClick={aoFechar}>{erro ? 'Fechar' : 'Só nesta linha'}</button>
+      </div>
     </Janela>
   )
 }
