@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { Building2, Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { brl, buscarTudo, mesAno, num } from '../lib/util'
-import { BotaoIcone, Chave, Janela } from '../../comum/ui'
+import { BotaoIcone, Chave, EnviarArquivo, Janela } from '../../comum/ui'
+import { linhaDaObra, miniatura } from '../lib/linhas'
 import LinkObras from '../../comum/LinkObras'
 import { BotaoSegurar, Carregando, Ima } from '../../comum/efeitos'
 import '../visual-obras.css'
@@ -16,6 +17,7 @@ export default function Obras() {
   const { pode } = useSistema()
   const [obras, setObras] = useState(null)
   const [principais, setPrincipais] = useState(null)   // revisão → total das apropriações principais
+  const [fotos, setFotos] = useState(new Map())        // obra → miniatura
   const [erro, setErro] = useState('')
   const [janela, setJanela] = useState(null)      // 'nova' | obra em edição
   const [arquivadas, setArquivadas] = useState(false)
@@ -26,7 +28,12 @@ export default function Obras() {
     // uma revisão por obra: a mais nova
     setObras([...new Map(data.map(r => [r.obra_id, r])).values()])
   }, [])
-  useEffect(() => { carregar() }, [carregar])
+  // sem foto o cartão funciona igual: uma falha aqui não atrapalha a tela
+  const carregarFotos = useCallback(async () => {
+    const { data } = await supabase.from('obras_fotos').select('obra_id,imagem')
+    if (data) setFotos(new Map(data.map(f => [f.obra_id, f.imagem])))
+  }, [])
+  useEffect(() => { carregar(); carregarFotos() }, [carregar, carregarFotos])
   // mesma regra da aba Resumo: soma das apropriações marcadas como principais na lista padrão
   useEffect(() => {
     Promise.all([
@@ -55,11 +62,17 @@ export default function Obras() {
         </div>
       )}
       <div className="grade-obras cascata">
-        {visiveis.map(o => (
+        {visiveis.map(o => { const linha = linhaDaObra(o.obra); return (
           <div key={o.id} className={`cartao obra elevar ${o.ativa ? '' : 'inativa'}`}>
             <Link to={`/orcai/obras/${o.obra_id}/levantamento`}>
-              <b>{o.obra}</b>
-              <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
+              <span className="obra-topo">
+                <span className="obra-foto">{fotos.has(o.obra_id) ? <img src={fotos.get(o.obra_id)} alt="" /> : <Building2 size={28} strokeWidth={1.5} aria-hidden="true" />}</span>
+                <span className="obra-nome">
+                  <b>{o.obra}</b>
+                  <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
+                  {(o.aptos > 0 || o.area_construida > 0) && <span className="obra-tamanho">{[o.aptos > 0 && `${num(+o.aptos, 0)} aptos`, o.area_construida > 0 && `${num(+o.area_construida)} m²`].filter(Boolean).join(' · ')}</span>}
+                </span>
+              </span>
               <span className="obra-valor geral">
                 <small>Total geral</small>
                 <span className="valor-grande">{brl(o.total)}</span>
@@ -72,13 +85,14 @@ export default function Obras() {
               </span>
               {!(o.area_construida > 0) && <span className="sutil pequeno">Sem R$/m²: falta a área construída em Dados da obra.</span>}
               {o.pendencias > 0 && <span className="pendente"><TriangleAlert size={14} /> {num(o.pendencias, 0)} pendências</span>}
+              {linha && <img className="obra-linha" src={linha.logo} alt={`Linha ${linha.nome}`} title={`Linha ${linha.nome}`} />}
             </Link>
-            {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Arquivar ou excluir o orçamento" aoClicar={() => setJanela(o)} />}
+            {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Foto, arquivar ou excluir o orçamento" aoClicar={() => setJanela(o)} />}
           </div>
-        ))}
+        ) })}
       </div>
       {janela === 'nova' && <IncluirObra jaTem={obras.map(o => o.obra_id)} aoFechar={() => setJanela(null)} />}
-      {janela && janela !== 'nova' && <EditarObra obra={janela} aoFechar={() => setJanela(null)} aoSalvar={() => { setJanela(null); carregar() }} />}
+      {janela && janela !== 'nova' && <EditarObra obra={janela} fotoAtual={fotos.get(janela.obra_id) ?? null} aoFechar={() => setJanela(null)} aoSalvar={() => { setJanela(null); carregar(); carregarFotos() }} />}
     </>
   )
 }
@@ -128,14 +142,24 @@ function IncluirObra({ jaTem, aoFechar }) {
   )
 }
 
-function EditarObra({ obra, aoFechar, aoSalvar }) {
+function EditarObra({ obra, fotoAtual, aoFechar, aoSalvar }) {
   const [f, setF] = useState({ ativa: obra.ativa })
+  const [foto, setFoto] = useState(fotoAtual)
   const [confirma, setConfirma] = useState(null)
   const [erro, setErro] = useState('')
   async function salvar(e) {
-    e.preventDefault()
+    e.preventDefault(); setErro('')
+    if (foto !== fotoAtual) {
+      const tabela = supabase.from('obras_fotos')
+      const { error } = await (foto ? tabela.upsert({ obra_id: obra.obra_id, imagem: foto }) : tabela.delete().eq('obra_id', obra.obra_id))
+      if (error) return setErro(msgErro(error))
+    }
     const { error } = await supabase.from('obras_do_sistema').update({ ativa: f.ativa }).eq('id', obra.obra_id)
     error ? setErro(msgErro(error)) : aoSalvar()
+  }
+  async function escolherFoto(arquivo) {
+    setErro('')
+    try { setFoto(await miniatura(arquivo)) } catch (falha) { setErro(falha.message) }
   }
   async function excluir() {
     const { error } = await supabase.from('obras_do_sistema').delete().eq('id', obra.obra_id)
@@ -145,6 +169,14 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
     <Janela titulo={obra.obra} aoFechar={aoFechar}>
       <form onSubmit={salvar}>
         <p className="pequeno sutil">Nome e cidade são os da lista comum. Um gestor edita em <LinkObras />.</p>
+        <div className="obra-foto-campo">
+          {foto ? (
+            <div className="obra-foto-edicao">
+              <span className="obra-foto"><img src={foto} alt="Foto da obra" /></span>
+              <button type="button" className="secundario mini" onClick={() => setFoto(null)}>Tirar ou trocar a foto</button>
+            </div>
+          ) : <EnviarArquivo aceitar="image/*" texto="Foto da obra" dica="Arraste ou clique para escolher. Aparece o quadrado do meio." aoEscolher={escolherFoto} />}
+        </div>
         <Chave ligado={f.ativa} aoMudar={v => setF({ ...f, ativa: v })} rotulo="Orçamento ativo" rotuloDesligado="Arquivado" />
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes separado">

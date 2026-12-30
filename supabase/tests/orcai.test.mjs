@@ -231,6 +231,17 @@ await t('horas por dia da obra', A, `update revisoes set horas_dia = 8 where id 
 await t('  … duração só pela tela do período', A, `update revisoes set mo_meses = 1 where id = 1`, { erro: 'permission denied' })
 await t('histórico do histograma diz a tarefa e a função', G, `select count(*) > 0 from historico where tabela = 'tarefa_horas' and registro_id = '1:${T[0]}:${F[0]}:4'`, { igual: true })
 
+// --- Foto da obra
+const FOTO = 'data:image/jpeg;base64,AAAA'
+await t('quem cadastra obras põe a foto', G, `insert into obras_fotos (obra_id, imagem) values (1, '${FOTO}') returning obra_id`, { igual: 1 })
+await t('  … e troca', G, `insert into obras_fotos (obra_id, imagem) values (1, '${FOTO}BBBB') on conflict (obra_id) do update set obra_id = excluded.obra_id, imagem = excluded.imagem returning obra_id`, { igual: 1 })
+await t('quem vê a obra vê a foto', V, `select count(*)::int from obras_fotos`, { igual: 1 })
+await t('quem não vê a obra NÃO vê a foto', B, `select count(*)::int from obras_fotos where obra_id = 1`, { igual: 0 })
+await t('conta não liberada NÃO vê a foto', X, `select count(*)::int from obras_fotos`, { igual: 0 })
+await t('visualizador NÃO põe foto', V, `insert into obras_fotos (obra_id, imagem) values (1, '${FOTO}')`, { erro: 'row-level' })
+await t('  … nem tira', V, `delete from obras_fotos where obra_id = 1 returning obra_id`, { check: r => r.length === 0 })
+await t('só imagem é aceita', G, `update obras_fotos set imagem = 'data:text/html;base64,AAAA' where obra_id = 1`, { erro: 'check' })
+
 // --- Responsável, estrutura e revisão fechada
 await t('orçamentista NÃO muda a estrutura', A, `update apropriacoes set nome = 'X' where id = 1`, { erro: 'situação' })
 await t('orçamentista marca a apropriação como pronta', A, `update apropriacoes set situacao = 'pronta' where id = 1 returning situacao`, { igual: 'pronta' })
