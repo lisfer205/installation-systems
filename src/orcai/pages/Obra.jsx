@@ -39,7 +39,7 @@ export default function Obra() {
         <div>
           <h2>{rev.obra} <span className="sutil">R{String(rev.numero).padStart(2, '0')}</span></h2>
           <span className="sutil pequeno">
-            {fechada ? <><Lock size={12} /> Revisão fechada</> : 'Em edição'} · INCC {mesAno(rev.mes_incc)}
+            {fechada ? <><Lock size={12} /> Revisão fechada</> : rev.entregue_em ? <span title="A base de preços não muda mais esta obra"><Lock size={12} /> Entregue, só o gestor edita</span> : 'Em edição'} · INCC {mesAno(rev.mes_incc)}
             {rev.arredondamento === 'normal' && ' · arredondamento da planilha original'}
           </span>
         </div>

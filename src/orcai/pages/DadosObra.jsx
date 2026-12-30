@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
-import { EH_CONTA, mesAno, num, paraNumero, paraTexto, qtd } from '../lib/util'
+import { aceitaEdicao, EH_CONTA, mesAno, num, paraNumero, paraTexto, qtd } from '../lib/util'
 import { Chave } from '../../comum/ui'
 import { BotaoAcao, BotaoSegurar, Carregando } from '../../comum/efeitos'
 import '../visual-obras.css'
@@ -18,8 +18,8 @@ const TORRES = [
 ]
 
 export default function DadosObra({ rev, aoMudar }) {
-  const { pode } = useSistema()
-  const edita = rev.situacao === 'edicao' && pode('editar_dados')
+  const { pode, gestor } = useSistema()
+  const edita = aceitaEdicao(rev, gestor) && pode('editar_dados')
   const [d, setD] = useState(null)
   const [meses, setMeses] = useState([])
   const [erro, setErro] = useState('')

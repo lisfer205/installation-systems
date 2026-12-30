@@ -4,7 +4,7 @@ import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos } from '../lib/base'
-import { brl, buscarTudo, normalizar, porNumero, qtd, SITUACOES } from '../lib/util'
+import { aceitaEdicao, brl, buscarTudo, normalizar, porNumero, qtd, SITUACOES } from '../lib/util'
 import { BotaoIcone, Chave } from '../../comum/ui'
 import BuscaInsumo from '../components/BuscaInsumo'
 import Multiplicador from '../components/Multiplicador'
@@ -112,7 +112,7 @@ export default function Levantamento({ rev, aoMudar }) {
 }
 
 function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
-  const { usuario, pode } = useSistema()
+  const { usuario, pode, gestor } = useSistema()
   const [busca] = useSearchParams()
   const alvoSub = +busca.get('sub') || null
   const alvoItem = +busca.get('item') || null
@@ -127,10 +127,10 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
   const [saindo, setSaindo] = useState(null)      // subapropriação que espera a confirmação para sair
   const [movendo, setMovendo] = useState(null)    // subapropriação que vai para outra apropriação
 
-  const podeEditar = a => rev.situacao === 'edicao' && (pode('editar_todas')
+  const podeEditar = a => aceitaEdicao(rev, gestor) && (pode('editar_todas')
     || (pode('editar_levantamento') && (!a.responsavel_id || a.responsavel_id === usuario.id)))
   const edita = podeEditar(apr)
-  const estrutura = rev.situacao === 'edicao' && pode('estrutura')
+  const estrutura = aceitaEdicao(rev, gestor) && pode('estrutura')
 
   const carregar = useCallback(async abrir => {
     try {
@@ -253,7 +253,7 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
         </select>
       </div>
       {erro && <p className="erro">{erro}</p>}
-      {!edita && <p className="aviso pequeno">{rev.situacao === 'fechada' ? 'Revisão fechada: só leitura.' : 'Você pode ver, mas não editar esta apropriação.'}</p>}
+      {!edita && <p className="aviso pequeno">{rev.situacao === 'fechada' ? 'Revisão fechada: só leitura.' : rev.entregue_em && !gestor ? 'Obra entregue: só o gestor edita.' : 'Você pode ver, mas não editar esta apropriação.'}</p>}
 
       {!subs ? <Carregando linhas={3} /> : subs.map(s => (
         <Sub key={s.id} sub={s} itens={porSub.get(s.id) ?? []} parametros={parametros} edita={edita} rev={rev} alvoItem={alvoItem} aberta={abertas.has(s.id)}

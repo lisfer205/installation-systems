@@ -79,3 +79,6 @@ export const EH_CONTA = /[+*/x×^²³(]|[\d)]\s*-/i
 
 // '2026-12-16T17:44:30Z' → '16/12/26 14:44'
 export const dataHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '')
+
+// Obra entregue só o gestor edita. A tela esconde; quem garante é o banco (aceita_edicao).
+export const aceitaEdicao = (rev, gestor) => rev.situacao === 'edicao' && (!rev.entregue_em || gestor)

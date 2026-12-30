@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, Pencil, Plus } from 'lucide-react'
+import { Building2, CircleCheck, Pencil, Plus } from 'lucide-react'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { brl, buscarTudo, mesAno, num } from '../lib/util'
@@ -71,6 +71,7 @@ export default function Obras() {
                   <b>{o.obra}</b>
                   <span className="sutil pequeno">{[o.cidade, `R${String(o.numero).padStart(2, '0')}`, `INCC ${mesAno(o.mes_incc)}`].filter(Boolean).join(' · ')}</span>
                   {(o.aptos > 0 || o.area_construida > 0) && <span className="obra-tamanho">{[o.aptos > 0 && `${num(+o.aptos, 0)} aptos`, o.area_construida > 0 && `${num(+o.area_construida)} m²`].filter(Boolean).join(' · ')}</span>}
+                  {o.entregue_em && <span className="obra-entregue" title="Preços travados: a base não muda mais esta obra"><CircleCheck size={13} aria-hidden="true" /> Entregue</span>}
                 </span>
               </span>
               <span className="obra-valor geral">
@@ -86,7 +87,7 @@ export default function Obras() {
               {!(o.area_construida > 0) && <span className="sutil pequeno">Sem R$/m²: falta a área construída em Dados da obra.</span>}
               {linha && <img className="obra-linha" src={linha.logo} alt={`Linha ${linha.nome}`} title={`Linha ${linha.nome}`} />}
             </Link>
-            {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Foto, arquivar ou excluir o orçamento" aoClicar={() => setJanela(o)} />}
+            {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Foto, entregue, arquivar ou excluir" aoClicar={() => setJanela(o)} />}
           </div>
         ) })}
       </div>
@@ -142,7 +143,8 @@ function IncluirObra({ jaTem, aoFechar }) {
 }
 
 function EditarObra({ obra, fotoAtual, aoFechar, aoSalvar }) {
-  const [f, setF] = useState({ ativa: obra.ativa })
+  const { gestor } = useSistema()
+  const [f, setF] = useState({ ativa: obra.ativa, entregue: !!obra.entregue_em })
   const [foto, setFoto] = useState(fotoAtual)
   const [confirma, setConfirma] = useState(null)
   const [erro, setErro] = useState('')
@@ -151,6 +153,11 @@ function EditarObra({ obra, fotoAtual, aoFechar, aoSalvar }) {
     if (foto !== fotoAtual) {
       const tabela = supabase.from('obras_fotos')
       const { error } = await (foto ? tabela.upsert({ obra_id: obra.obra_id, imagem: foto }) : tabela.delete().eq('obra_id', obra.obra_id))
+      if (error) return setErro(msgErro(error))
+    }
+    if (f.entregue !== !!obra.entregue_em) {
+      const tabela = supabase.from('entregas')
+      const { error } = await (f.entregue ? tabela.insert({ revisao_id: obra.id }) : tabela.delete().eq('revisao_id', obra.id))
       if (error) return setErro(msgErro(error))
     }
     const { error } = await supabase.from('obras_do_sistema').update({ ativa: f.ativa }).eq('id', obra.obra_id)
@@ -177,10 +184,17 @@ function EditarObra({ obra, fotoAtual, aoFechar, aoSalvar }) {
           ) : <EnviarArquivo aceitar="image/*" texto="Foto da obra" dica="Arraste ou clique para escolher. Aparece o quadrado do meio." aoEscolher={escolherFoto} />}
         </div>
         <Chave ligado={f.ativa} aoMudar={v => setF({ ...f, ativa: v })} rotulo="Orçamento ativo" rotuloDesligado="Arquivado" />
+        {gestor && <div className="obra-entrega">
+          <Chave ligado={f.entregue} aoMudar={v => setF({ ...f, entregue: v })} rotulo="Obra entregue" rotuloDesligado="Obra em orçamento" />
+          <p className="sutil pequeno">{f.entregue
+            ? 'Preços travados: mudar a base de preços, os insumos ou o INCC não muda esta obra, e só o gestor pode editar.'
+            : 'A obra segue a base: se um preço mudar na base, o total dela muda.'}</p>
+          {obra.entregue_em && !f.entregue && <p className="aviso pequeno">Ao salvar, a obra volta para os preços de hoje da base, e o total pode mudar.</p>}
+        </div>}
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes separado">
           <button>Salvar</button>
-          {confirma == null && <button type="button" className="perigo" onClick={() => setConfirma('')}>Excluir orçamento…</button>}
+          {confirma == null && (gestor || !obra.entregue_em) && <button type="button" className="perigo" onClick={() => setConfirma('')}>Excluir orçamento…</button>}
         </div>
       </form>
       {confirma != null && (

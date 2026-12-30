@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarRange, ChevronRight, MessageSquareText, Pencil, Plus, StretchHorizontal, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
-import { brl, brlTexto, buscarTudo, EH_CONTA, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero, PROBLEMAS, qtd, somarMeses } from '../lib/util'
+import { aceitaEdicao, brl, brlTexto, buscarTudo, EH_CONTA, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero, PROBLEMAS, qtd, somarMeses } from '../lib/util'
 import { BotaoIcone, Janela } from '../../comum/ui'
 import { ExcluirTarefa, JanelaTarefa } from '../components/Tarefas'
 import { CampoBusca } from '../components/Visual'
@@ -13,10 +13,10 @@ const chaveDe = (t, f, m) => `${t}:${f}:${m}`
 const horasCurta = v => (v ? v.toLocaleString('pt-BR', { maximumFractionDigits: v < 100 ? 1 : 0 }) : '')
 
 export default function MaoDeObra({ rev, aoMudar }) {
-  const { usuario, pode } = useSistema()
+  const { usuario, pode, gestor } = useSistema()
   const [busca] = useSearchParams()
   const alvo = +busca.get('tarefa') || null
-  const aberta = rev.situacao === 'edicao'
+  const aberta = aceitaEdicao(rev, gestor)
   const editaDados = aberta && pode('editar_dados')
   const [d, setD] = useState(null)          // { resumo, funcoes, tarefas, equipe, aprs, parametros, disciplinas }
   const [horas, setHoras] = useState(new Map())

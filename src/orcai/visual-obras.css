@@ -117,3 +117,6 @@ main.orcai .parte-base td.fim button.icone { width: 32px; height: 32px; }
   main.orcai .tabela-resumo td a { display: inline-flex; align-items: center; min-height: 36px; }
   main.orcai .barras li { padding-block: 7px; }
 }
+main.orcai .obra-entregue { display: inline-flex; align-items: center; gap: .25rem; margin-top: .15rem; font-size: .78rem; font-weight: 600; color: #1e7b34; }
+main.orcai .obra-entrega { margin: .9rem 0; }
+main.orcai .obra-entrega p { margin: .35rem 0 0; }

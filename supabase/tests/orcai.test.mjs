@@ -277,6 +277,54 @@ await t('  … vazio vira nada', G, `select ajuda is null from apropriacoes_padr
 await t('apropriação padrão que não existe', G, `select salvar_ajuda(9999, 'x')`, { erro: 'não encontrada' })
 await t('visitante sem login NÃO chama salvar_ajuda', null, `select has_function_privilege('anon', 'orcai.salvar_ajuda(int, text)', 'execute')`, { igual: false })
 
+// --- Obra entregue: a base muda e ela não
+{
+  const tudo = `(select md5(coalesce(string_agg(to_jsonb(c)::text, '|' order by c.id), '')) from itens_calc c where revisao_id = 1)
+    || (select md5(coalesce(string_agg(to_jsonb(c)::text, '|' order by c.id), '')) from tarefas_calc c where revisao_id = 1)
+    || (select total::text || indice_incc::text from revisoes_calc where id = 1)`
+  const mexer = `update insumos set preco = coalesce(preco, 3) * 2, mes_preco = coalesce(mes_preco, '2026-06-01'), perda = 0.5, nome = nome || ' novo', unidade = 'CX', ativo = false;
+    update servicos set preco = coalesce(preco, 3) * 2, mes_preco = coalesce(mes_preco, '2026-06-01'), nome = nome || ' novo'; update incc set indice = indice * 1.3 where mes = '2026-01-01'`
+  await db.exec(`insert into servicos (nome, unidade, preco, mes_preco) values ('Serviço da trava', 'UN', 10, '2026-01-01');
+    insert into tarefas (apropriacao_id, nome, forma, qtd_texto, servico_id) select (select min(id) from apropriacoes where revisao_id = 1), 'Tarefa da trava', 'servico', '7', max(id) from servicos`)
+  await db.exec(`insert into precos_obra (revisao_id, insumo_id, preco, mes_preco, motivo) values (1, (select max(id) from insumos), 9, '2026-06-01', 'trava') on conflict do nothing`)
+  await db.exec(`update revisoes set situacao = 'edicao' where id = 1; insert into torres (revisao_id, nome) values (1, 'Torre da trava')`)
+  const alvos = [['item', `update itens set obs = 'x' where revisao_id = 1 returning id`], ['excluir item', `delete from itens where revisao_id = 1 returning id`],
+    ['subapropriação', `update subapropriacoes set nome = nome || ' x' where revisao_id = 1 returning id`], ['apropriação', `update apropriacoes set situacao = situacao where revisao_id = 1 returning id`],
+    ['tarefa', `update tarefas set obs = 'x' where revisao_id = 1 returning id`], ['horas', `delete from tarefa_horas where revisao_id = 1 returning tarefa_id`],
+    ['parâmetro', `update parametros set grupo = grupo where revisao_id = 1 returning id`], ['torre', `delete from torres where revisao_id = 1 returning id`],
+    ['preço da obra', `delete from precos_obra where revisao_id = 1 returning insumo_id`], ['INCC da obra', `update revisoes set mes_incc = mes_incc where id = 1 returning id`]]
+  const tentar = async (nome, uid, passa) => { for (const [alvo, q] of alvos) { await db.exec('begin'); await t(`${nome} ${alvo}`, uid, q, { check: r => (r.length > 0) === passa }); await db.exec('rollback') } }
+  await tentar('antes da entrega: orçamentista edita', A, true)
+  await t('a obra de teste usa insumo e serviço da base', null, `select exists (select 1 from itens where revisao_id = 1 and insumo_id is not null) and exists (select 1 from tarefas where revisao_id = 1 and forma = 'servico' and servico_id is not null and preco is null)`, { igual: true })
+  const [{ v: antes }] = await como(null, `select ${tudo} v`)
+  await t('orçamentista NÃO marca como entregue', A, `insert into entregas (revisao_id) values (1)`, { erro: 'row-level security' })
+  await t('gestor marca como entregue', G, `insert into entregas (revisao_id) values (1)`)
+  await t('  … e nenhum valor muda', null, `select ${tudo}`, { igual: antes })
+  await t('  … aparece na obra', A, `select entregue_em is not null from revisoes_calc where id = 1`, { igual: true })
+  // obra entregue: só o gestor edita
+  await tentar('entregue: orçamentista NÃO mexe em', A, false)
+  await tentar('entregue: gestor edita', G, true)
+  await t('entregue: orçamentista NÃO inclui item', A, `insert into itens (subapropriacao_id, insumo_id, qtd_texto) select id, 1, '1' from subapropriacoes where revisao_id = 1 limit 1`, { erro: 'row-level security' })
+  await t('entregue: orçamentista ainda vê', A, `select count(*) > 0 from itens_calc where revisao_id = 1`, { igual: true })
+  await db.exec('begin; delete from entregas')
+  await t('reaberta: orçamentista volta a editar', A, `update itens set obs = 'x' where revisao_id = 1 returning id`, { check: r => r.length > 0 })
+  await db.exec('rollback')
+  await t('ninguém mexe na cópia', G, `update entrega_insumos set preco = 1`, { erro: 'permission denied' })
+  await db.exec('begin'); await db.exec(mexer)
+  await t('base toda muda: a obra entregue fica igual', null, `select ${tudo}`, { igual: antes })
+  await db.exec(`insert into itens (subapropriacao_id, insumo_id, qtd_texto) select s.id, i.id, '1' from (select id from subapropriacoes where revisao_id = 1 limit 1) s, (select max(id) id from insumos) i`)
+  const [{ v: comNovo }] = await como(null, `select ${tudo} v`)
+  await db.exec(`update insumos set preco = preco * 3`)
+  await t('insumo incluído depois também fica travado', null, `select ${tudo}`, { igual: comNovo })
+  await db.exec('rollback')
+  await db.exec('begin'); await db.exec(mexer)
+  await t('orçamentista NÃO reabre', A, `delete from entregas where revisao_id = 1 returning revisao_id`, { check: r => r.length === 0 })
+  await t('gestor reabre', G, `delete from entregas where revisao_id = 1 returning revisao_id`, { igual: 1 })
+  await t('  … e a obra volta a seguir a base', null, `select ${tudo} <> '${antes}'`, { igual: true })
+  await t('  … sem sobrar cópia', null, `select ((select count(*) from entrega_insumos) + (select count(*) from entrega_servicos) + (select count(*) from entrega_incc))::int`, { igual: 0 })
+  await db.exec('rollback')
+}
+
 await t('obra com orçamento NÃO é excluída da Central', G, `delete from central.obras where id = 1`, { erro: 'foreign key' })
 await t('orçamentista NÃO exclui o orçamento', A, `delete from obras_do_sistema where id = 1 returning id`, { check: r => r.length === 0 })
 await t('bloqueado na Central não vê mais nada', null, `update central.pessoas set ativo = false where id = '${B}'`)
