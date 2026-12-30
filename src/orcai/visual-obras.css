@@ -23,7 +23,7 @@ main.orcai .cartao.obra .obra-valor + .obra-valor { padding-top: .45rem; border-
 main.orcai .cartao.obra .geral :is(small, .valor-grande) { color: var(--azul); }
 main.orcai .cartao.obra .principais :is(small, .valor-medio) { color: var(--vermelho); }
 main.orcai .cartao.obra .valor-medio { font-size: 1.25rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
-main.orcai .cartao.obra .pendente { align-self: flex-start; margin-top: auto; padding: .1rem .6rem; border-radius: 99px; background: var(--amarelo); }
+main.orcai .cartao.obra .principais, main.orcai .cartao.obra .principais ~ .sutil { padding-right: 2.4rem; }
 main.orcai .painel.excluir { background: var(--erro-fundo); }
 main.orcai .painel.excluir p { margin-top: 0; }
 

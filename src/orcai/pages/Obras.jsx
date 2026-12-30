@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { Building2, Pencil, Plus } from 'lucide-react'
 import { supabase, central, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { brl, buscarTudo, mesAno, num } from '../lib/util'
@@ -84,7 +84,6 @@ export default function Obras() {
                 {principais && <span className="sutil pequeno">{porUnidade(o, principais.get(o.id) ?? 0)}</span>}
               </span>
               {!(o.area_construida > 0) && <span className="sutil pequeno">Sem R$/m²: falta a área construída em Dados da obra.</span>}
-              {o.pendencias > 0 && <span className="pendente"><TriangleAlert size={14} /> {num(o.pendencias, 0)} pendências</span>}
               {linha && <img className="obra-linha" src={linha.logo} alt={`Linha ${linha.nome}`} title={`Linha ${linha.nome}`} />}
             </Link>
             {pode('cad_obras') && <BotaoIcone icone={Pencil} titulo="Foto, arquivar ou excluir o orçamento" aoClicar={() => setJanela(o)} />}
