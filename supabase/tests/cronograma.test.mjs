@@ -184,7 +184,7 @@ await t('orçamentista conclui', C, mudar([1], 'pronta')); await t('  … mas n�
 await t('  … nem pelo Orçaí', C, apr(1, 'aprovada'), { erro: 'Só o gestor do Orçaí' })
 await db.exec(`update bora.cronograma set fim_real = '2026-12-01' where apropriacao_id = 1`); v0 = await versao(d)
 await t('gestor aprova', D, mudar([1], 'aprovada')); await t('  … sem mexer na conclusão', C, linha(1, 'fim_real'), { igual: '2026-12-01' }); await t('  … nem na demanda', null, `select versao from bora.demandas where id = ${d}`, { igual: v0 })
-await t('orçamentista não tira a aprovação', C, apr(1, 'fazendo'), { erro: 'Só o gestor do Orçaí' }); await t('  … e a tela já sabe', C, linha(1, 'muda_situacao'), { igual: false }); await t('  … para o gestor, pode', D, linha(1, 'muda_situacao'), { igual: true })
+await t('orçamentista não tira a aprovação', C, apr(1, 'fazendo')); await t('  … continua aprovada', null, `select situacao from orcai.apropriacoes where id = 1`, { igual: 'aprovada' }); await t('  … e a tela já sabe', C, linha(1, 'muda_situacao'), { igual: false }); await t('  … para o gestor, pode', D, linha(1, 'muda_situacao'), { igual: true })
 await t('aprovada conta como feita: a outra conclui a demanda', C, apr(2, 'pronta')); await t('  … ', null, status(d), { igual: 'Concluída' })
 await t('totais por obra', M, `select bora.obras_cronograma() -> 0`, { igual: { nome: 'Obra 1', total: 4, feitas: 2, obra_id: 1, entregue: false, aprovadas: 1 } })
 await t('gestor tira a aprovação', D, apr(1, 'pronta')); await t('  … demanda segue concluída', null, status(d), { igual: 'Concluída' })
@@ -196,6 +196,26 @@ await t('incluir tarefas padrão continua funcionando com aprovada', G, `select 
 await t('situação que não existe', C, mudar([1], 'xis'), { erro: 'Situação inválida' }); await t('visualizador do Orçaí não muda', V, apr(2, 'fazendo')); await t('  … ', null, `select situacao from orcai.apropriacoes where id = 2`, { igual: 'pronta' })
 
 console.log('--- Quem tem Bora e não tem Orçaí')
+console.log('--- Aprovada: só o gestor mexe nos itens')
+{
+  await zerar()
+  await db.exec(`insert into orcai.subapropriacoes (id, apropriacao_id, nome, mult_texto) values (950, 1, 'APROVADA', '1'), (951, 2, 'ABERTA', '1');
+    insert into orcai.itens (id, subapropriacao_id, insumo_id, qtd_texto) values (950, 950, 1, '1'), (951, 951, 1, '1');
+    insert into orcai.tarefas (id, apropriacao_id, nome, unidade, forma, qtd_texto) values (950, 1, 'Tarefa', 'M', 'equipe', '1')`)
+  const alvos = [['item', `update orcai.itens set qtd_texto = '2' where id = 950 returning id`], ['excluir item', `delete from orcai.itens where id = 950 returning id`],
+    ['subapropriação', `update orcai.subapropriacoes set nome = 'X' where id = 950 returning id`], ['tarefa', `update orcai.tarefas set obs = 'x' where id = 950 returning id`]]
+  const tentar = async (nome, uid, n) => { for (const [alvo, q] of alvos) { await db.exec('begin'); await t(`${nome} ${alvo}`, uid, `with x as (${q}) select count(*)::int from x`.replace(/^with x as \((update|delete)/, 'with x as ($1'), { igual: n }); await db.exec('rollback') } }
+  await tentar('pronta: orçamentista edita', C, 1)
+  await db.exec(`alter table orcai.apropriacoes disable trigger user; update orcai.apropriacoes set situacao = 'aprovada' where id = 1; alter table orcai.apropriacoes enable trigger user`)
+  await tentar('aprovada: orçamentista NÃO muda', C, 0)
+  await tentar('aprovada: gestor muda', D, 1)
+  await t('aprovada: orçamentista NÃO inclui item', C, `insert into orcai.itens (subapropriacao_id, insumo_id, qtd_texto) values (950, 1, '1')`, { erro: 'row-level security' })
+  await t('aprovada: NÃO recebe subapropriação de outra', C, `update orcai.subapropriacoes set apropriacao_id = 1 where id = 951`, { erro: 'row-level security' })
+  await t('aprovada: orçamentista NÃO tira a aprovação', C, mudar([1], 'fazendo'), { erro: 'gestor|não pode mudar' })
+  await t('as outras continuam livres', C, `update orcai.itens set qtd_texto = '3' where id = 951 returning id::int`, { igual: 951 })
+  await t('incluir tarefas padrão com uma aprovada', C, `select orcai.incluir_tarefas_padrao(1)`, { igual: 0 })
+  await db.exec(`delete from orcai.subapropriacoes where id in (950, 951); delete from orcai.tarefas where id = 950`); await zerar()
+}
 await zerar(); d = await criar(G, M, [1])
 await t('conclui a demanda que ligaram para ele', M, await salvar(d, { status: 'Concluída' })); await t('  … e a apropriação fica pronta', null, situacoes, { igual: 'pronta,a_fazer,a_fazer,a_fazer' })
 await t('não muda pelo cronograma', M, mudar([2], 'pronta'), { erro: 'não pode mudar a situação da apropriação 1.2' })

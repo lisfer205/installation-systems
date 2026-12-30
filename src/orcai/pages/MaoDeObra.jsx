@@ -95,7 +95,7 @@ export default function MaoDeObra({ rev, aoMudar }) {
 
   if (!d) return erro ? <p className="erro">{erro}</p> : <Carregando linhas={6} altura={42} />
   const apr = new Map(d.aprs.map(a => [a.id, a]))
-  const editaTarefa = t => aberta && (pode('editar_todas') || (pode('editar_levantamento') && [null, usuario.id].includes(apr.get(t.apropriacao_id)?.responsavel_id ?? null)))
+  const editaTarefa = t => aberta && (gestor || apr.get(t.apropriacao_id)?.situacao !== 'aprovada') && (pode('editar_todas') || (pode('editar_levantamento') && [null, usuario.id].includes(apr.get(t.apropriacao_id)?.responsavel_id ?? null)))
   const podeIncluir = aberta && (pode('editar_todas') || pode('editar_levantamento'))
   const { resumo } = d
   const mudou = async () => { await carregar(); aoMudar() }

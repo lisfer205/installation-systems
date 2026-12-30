@@ -131,10 +131,10 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
   const [saindo, setSaindo] = useState(null)      // subapropriação que espera a confirmação para sair
   const [movendo, setMovendo] = useState(null)    // subapropriação que vai para outra apropriação
 
-  const podeEditar = a => aceitaEdicao(rev, gestor) && (pode('editar_todas')
+  const podeEditar = a => aceitaEdicao(rev, gestor) && (a.situacao !== 'aprovada' || gestor) && (pode('editar_todas')
     || (pode('editar_levantamento') && (!a.responsavel_id || a.responsavel_id === usuario.id)))
   const edita = podeEditar(apr)
-  const estrutura = aceitaEdicao(rev, gestor) && pode('estrutura')
+  const estrutura = aceitaEdicao(rev, gestor) && (apr.situacao !== 'aprovada' || gestor) && pode('estrutura')
 
   const carregar = useCallback(async abrir => {
     try {
@@ -280,8 +280,7 @@ function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {barrada && <p className="erro" role="alert">Não dá para {barrada.acao}: {barrada.falta}. <Link to={`/orcai/obras/${rev.obra_id}/pendencias`}>Ver em Pendências</Link></p>}
-      {edita && aprovada && !gestor && <p className="aviso pequeno">Aprovada: só o gestor muda a situação.</p>}
-      {!edita && <p className="aviso pequeno">{rev.situacao === 'fechada' ? 'Revisão fechada: só leitura.' : rev.entregue_em && !gestor ? 'Obra entregue: só o gestor edita.' : 'Você pode ver, mas não editar esta apropriação.'}</p>}
+      {!edita && <p className="aviso pequeno">{rev.situacao === 'fechada' ? 'Revisão fechada: só leitura.' : rev.entregue_em && !gestor ? 'Obra entregue: só o gestor edita.' : aprovada && !gestor ? 'Aprovada: só o gestor edita.' : 'Você pode ver, mas não editar esta apropriação.'}</p>}
 
       {!subs ? <Carregando linhas={3} /> : subs.map(s => (
         <Sub key={s.id} sub={s} itens={porSub.get(s.id) ?? []} parametros={parametros} edita={edita} rev={rev} alvoItem={alvoItem} aberta={abertas.has(s.id)}
