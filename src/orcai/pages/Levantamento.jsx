@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Ban, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, FolderInput, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useSistema } from '../../comum/sistema'
 import { carregarInsumos } from '../lib/base'
@@ -10,6 +10,7 @@ import BuscaInsumo from '../components/BuscaInsumo'
 import Multiplicador from '../components/Multiplicador'
 import ColarExcel from '../components/ColarExcel'
 import CopiarDe from '../components/CopiarDe'
+import MoverPara from '../components/MoverPara'
 import Itens from '../components/Itens'
 import { TarefasDaApropriacao } from '../components/Tarefas'
 import { EditarApropriacao, EditarSub, Verba } from '../components/FormulariosLev'
@@ -85,14 +86,14 @@ export default function Levantamento({ rev, aoMudar }) {
         {escondidas > 0 && !f && <Chave ligado={todas} aoMudar={setTodas} rotulo={`Mostrar ${escondidas} que não se aplicam`} />}
       </aside>
       <section className="lev-corpo">
-        {sel ? <Apropriacao key={sel.id} apr={sel} rev={rev} parametros={parametros} usuarios={usuarios} aoMudar={mudou} aoMudarJa={carregar} />
+        {sel ? <Apropriacao key={sel.id} apr={sel} lista={lista} rev={rev} parametros={parametros} usuarios={usuarios} aoMudar={mudou} aoMudarJa={carregar} />
           : <div className="cartao vazio"><p>Escolha uma apropriação na lista.</p></div>}
       </section>
     </div>
   )
 }
 
-function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
+function Apropriacao({ apr, lista, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   const { usuario, pode } = useSistema()
   const [busca] = useSearchParams()
   const alvoSub = +busca.get('sub') || null
@@ -106,9 +107,11 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   const [erro, setErro] = useState('')
   const [desfazer, setDesfazer] = useState(null)  // { texto, acao }
   const [saindo, setSaindo] = useState(null)      // subapropriação que espera a confirmação para sair
+  const [movendo, setMovendo] = useState(null)    // subapropriação que vai para outra apropriação
 
-  const edita = rev.situacao === 'edicao' && (pode('editar_todas')
-    || (pode('editar_levantamento') && (!apr.responsavel_id || apr.responsavel_id === usuario.id)))
+  const podeEditar = a => rev.situacao === 'edicao' && (pode('editar_todas')
+    || (pode('editar_levantamento') && (!a.responsavel_id || a.responsavel_id === usuario.id)))
+  const edita = podeEditar(apr)
   const estrutura = rev.situacao === 'edicao' && pode('estrutura')
 
   const carregar = useCallback(async abrir => {
@@ -164,6 +167,33 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
     await carregar(data); aoMudar()
   }
   // devolve a mensagem de erro, ou nada se deu certo
+  async function trocarApr(s, destino, ordem) {
+    const { error } = await supabase.from('subapropriacoes').update({ apropriacao_id: destino, ordem }).eq('id', s.id).select('id').single()
+    if (error) return msgErro(error)
+  }
+  // entra no fim do destino; Desfazer devolve para o mesmo lugar
+  async function moverSub(s, destino) {
+    const { data, error } = await supabase.from('subapropriacoes').select('ordem').eq('apropriacao_id', destino.id).order('ordem', { ascending: false }).limit(1)
+    if (error) return msgErro(error)
+    const falha = await trocarApr(s, destino.id, (data[0]?.ordem ?? 0) + 1)
+    if (falha) return falha
+    const voltou = destino.situacao === 'nao_se_aplica'
+    if (voltou) {
+      const { error: e } = await supabase.from('apropriacoes').update({ situacao: 'fazendo' }).eq('id', destino.id)
+      if (e) setErro(`${s.nome} foi movida, mas ${destino.numero} continua como "não se aplica": ${msgErro(e)}`)
+    }
+    await carregar(); aoMudar()
+    setDesfazer({
+      texto: `${s.nome} foi para ${destino.numero} ${destino.nome}.`,
+      acao: async () => {
+        const f = await trocarApr(s, apr.id, s.ordem)
+        if (f) return setErro(f)
+        if (voltou) await supabase.from('apropriacoes').update({ situacao: 'nao_se_aplica' }).eq('id', destino.id)
+        await carregar(s.id); aoMudar()
+      },
+    })
+  }
+  // devolve a mensagem de erro, ou nada se deu certo
   async function excluirSub(s) {
     const { error } = await supabase.from('subapropriacoes').delete().eq('id', s.id)
     if (error) return msgErro(error)
@@ -211,7 +241,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
         <Sub key={s.id} sub={s} itens={porSub.get(s.id) ?? []} parametros={parametros} edita={edita} rev={rev} alvoItem={alvoItem} aberta={abertas.has(s.id)}
           aoAbrir={() => setAbertas(v => { const n = new Set(v); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n })}
           recarregarItens={recarregarItens} recarregar={async () => { await carregar(s.id); aoMudar() }}
-          aoDuplicar={() => duplicar(s)} aoExcluir={() => pedirExclusao(s)} aoDesfazer={setDesfazer} />
+          aoDuplicar={() => duplicar(s)} aoMover={() => setMovendo(s)} aoExcluir={() => pedirExclusao(s)} aoDesfazer={setDesfazer} />
       ))}
       {subs && !subs.length && <div className="cartao vazio"><p className="sutil">Nenhuma subapropriação ainda. Crie uma (ex.: "Aptos de canto", "Hall", "Garagem") ou copie de outra.</p></div>}
       {edita && subs && (
@@ -230,6 +260,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
       )}
       {janela === 'copiar' && <CopiarDe rev={rev} apropriacao={apr} aoFechar={() => setJanela(null)} aoCopiar={async id => { await carregar(id); aoMudar() }} />}
       {janela === 'editar' && <EditarApropriacao apr={apr} parametros={parametros} usuarios={usuarios} salvar={mudarApr} aoFechar={() => setJanela(null)} />}
+      {movendo && <MoverPara sub={movendo} destinos={lista.filter(a => a.id !== apr.id && podeEditar(a))} mover={d => moverSub(movendo, d)} aoFechar={() => setMovendo(null)} />}
       {saindo && (
         <ConfirmarExclusao titulo="Excluir subapropriação" excluir={() => excluirSub(saindo)} aoFechar={() => setSaindo(null)}>
           Excluir <b>{saindo.nome}</b> com {saindo.n} itens?
@@ -245,7 +276,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   )
 }
 
-function Sub({ sub, itens, parametros, edita, rev, alvoItem, aberta, aoAbrir, recarregar, recarregarItens, aoDuplicar, aoExcluir, aoDesfazer }) {
+function Sub({ sub, itens, parametros, edita, rev, alvoItem, aberta, aoAbrir, recarregar, recarregarItens, aoDuplicar, aoMover, aoExcluir, aoDesfazer }) {
   const [janela, setJanela] = useState(null)      // 'mult' | 'nome' | 'colar' | 'verba'
   const [erro, setErro] = useState('')
   const [focar, setFocar] = useState(null)        // id do item que acabou de entrar
@@ -284,6 +315,7 @@ function Sub({ sub, itens, parametros, edita, rev, alvoItem, aberta, aoAbrir, re
           <span className="sub-acoes">
             <BotaoIcone icone={ClipboardPaste} titulo="Colar do Excel" aoClicar={() => setJanela('colar')} tamanho={17} />
             <BotaoAcao className="icone" title="Duplicar aqui" aria-label="Duplicar aqui" aoClicar={aoDuplicar}><CopyPlus size={17} /></BotaoAcao>
+            <BotaoIcone icone={FolderInput} titulo="Mover para outra apropriação" aoClicar={aoMover} tamanho={17} />
             <BotaoIcone icone={Trash2} titulo="Excluir subapropriação" perigo aoClicar={aoExcluir} tamanho={17} />
           </span>
         )}

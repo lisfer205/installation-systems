@@ -148,6 +148,20 @@ await t('copia para outra obra: multiplicador que não existe lá vira pendênci
 await t('  … sem multiplicador', G, `select count(*)::int from itens_calc where revisao_id = 2 and 'sem_multiplicador' = any (problemas)`, { igual: 2 })
 await t('quem não edita o destino NÃO copia', B, `select copiar_sub(1, 4)`, { erro: 'não encontrada' })
 
+// --- Mover
+await t('move a sub inteira para outra apropriação da obra', A, `update subapropriacoes set apropriacao_id = 2, ordem = 9 where nome = 'CÓPIA' returning apropriacao_id`, { igual: 2 })
+await t('  … os itens vão junto, com o mesmo total', A, `select (select sum(total) from itens_calc where apropriacao_id = 2 and subapropriacao_id = s.id) = (select sum(total) from itens_calc where subapropriacao_id = 1)
+  and not exists (select 1 from itens_calc where apropriacao_id = 3) from subapropriacoes s where nome = 'CÓPIA'`, { igual: true })
+await t('  … e o total da obra continua a soma das apropriações', A, `select r.total = (select sum(total) from apropriacoes_calc where revisao_id = 1) from revisoes_calc r where r.id = 1`, { igual: true })
+await t('  … o histórico guarda de onde saiu', G, `select (antes->>'apropriacao_id') || '>' || (depois->>'apropriacao_id') from historico where tabela = 'subapropriacoes' order by id desc limit 1`, { igual: '3>2' })
+await t('desfazer devolve para o lugar de antes', A, `update subapropriacoes set apropriacao_id = 3, ordem = 1 where nome = 'CÓPIA' returning apropriacao_id`, { igual: 3 })
+await t('sub NÃO vai para outra obra', G, `update subapropriacoes set apropriacao_id = 4 where nome = 'CÓPIA'`, { erro: 'mesma obra' })
+await t('visualizador NÃO move', V, `update subapropriacoes set apropriacao_id = 2 where nome = 'CÓPIA' returning id`, { check: r => r.length === 0 })
+await t('destino de outro responsável', G, `update apropriacoes set responsavel_id = '${V}' where id = 2 returning id`, { igual: 2 })
+await t('  … NÃO recebe a sub', A, `update subapropriacoes set apropriacao_id = 2 where nome = 'CÓPIA'`, { erro: 'row-level' })
+await t('  … nem deixa sair', A, `update subapropriacoes set apropriacao_id = 3 where nome = 'HALL' returning id`, { check: r => r.length === 0 })
+await t('  … volta a ficar sem responsável', G, `update apropriacoes set responsavel_id = null where id = 2 returning id`, { igual: 2 })
+
 // --- Mão de obra
 await t('obra nasce com as funções da base', A, `select string_agg(nome || ' ' || salario, ', ' order by ordem) from funcoes where revisao_id = 1`, { igual: 'Eletricista 5000, Ajudante 3000' })
 await t('tarefas padrão entram com a quantidade ligada ao parâmetro', A, `select incluir_tarefas_padrao(1)`, { igual: 2 })
